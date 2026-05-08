@@ -24,6 +24,10 @@
 #define LOG_DIR "logs"
 #define LOG_FILE "logs/holy_scrolls.txt"
 #define METER_WIDTH 20
+#define CLEAR_SCREEN "\x1B[H\x1B[J"
+
+/* Global State */
+int raw_alert_mode = 0;
 
 /* ANSI Colors */
 #define RED "\x1B[31m"
@@ -65,6 +69,37 @@ void log_event(const char *event) {
 
     fprintf(fp, "[%s] COCAINE-COW-LOG: %s\n", timestamp, event);
     fclose(fp);
+}
+
+/**
+ * Securely wipes memory to prevent sensitive data recovery.
+ */
+void secure_memzero(void *v, size_t n) {
+    volatile unsigned char *p = (volatile unsigned char *)v;
+    while (n--) *p++ = 0;
+    __asm__ __volatile__("" : : "r"(v) : "memory");
+}
+
+/**
+ * Displays the contents of the holy scrolls.
+ */
+void view_holy_scrolls() {
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("\nThe holy scrolls are empty or missing. The squirrels are winning.\n");
+    } else {
+        printf("\n--- THE HOLY SCROLLS OF TRUTH ---\n");
+        char line[256];
+        while (fgets(line, sizeof(line), fp)) {
+            printf("%s", line);
+        }
+        fclose(fp);
+    }
+    printf("\n[Press Enter to return to the pillow fort command center]");
+    char buffer[256];
+    if (fgets(buffer, sizeof(buffer), stdin)) {
+        // Just waiting for user input
+    }
 }
 
 /* --- VISUALIZATION ENGINE --- */
@@ -139,13 +174,18 @@ void engage_defenses() {
 
     int threat_level = 10;
     while (1) {
-        // Clear screen (works on most terminals)
-        printf("\033[H\033[J");
+        // Clear screen
+        printf("%s", CLEAR_SCREEN);
 
         printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
-        printf("PLATFORM: %s\n\n", PLATFORM);
+        printf("PLATFORM: %s\n", PLATFORM);
+        if (raw_alert_mode) {
+            printf("%s[RAW-ALERT MODE ACTIVE]%s\n", RED, RESET);
+        }
+        printf("\n");
 
-        int change = (rand() % 31) - 15; // -15 to +15
+        int max_change = raw_alert_mode ? 20 : 15;
+        int change = (rand() % (max_change * 2 + 1)) - max_change;
         threat_level += change;
         if (threat_level < 0) threat_level = 0;
         if (threat_level > 100) threat_level = 100;
@@ -178,25 +218,32 @@ void engage_defenses() {
 int authenticate_user() {
     char command[100];
     int prayer_count = 0;
+    int success = 0;
 
     printf("🖥️  STNM3K v%s INITIALIZED\n", VERSION);
     printf("Recite \"GLORY BE\" three times to proceed.\n");
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
-        if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+        if (fgets(command, sizeof(command), stdin) == NULL) goto cleanup;
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        command[strcspn(command, "\r\n")] = 0;
+
+        if (strcmp(command, "GLORY BE") == 0) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
-            return 0;
+            goto cleanup;
         }
     }
 
     printf("\nAuthentication successful. Welcome, Sentinel.\n");
-    return 1;
+    success = 1;
+
+cleanup:
+    secure_memzero(command, sizeof(command));
+    return success;
 }
 
 /* --- MAIN ENTRY POINT --- */
@@ -209,16 +256,36 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("%s", CLEAR_SCREEN);
+        printf("**********************************************\n");
+        printf("*  SQUIRREL TERMINATOR NETWORK MONITOR 3000  *\n");
+        printf("**********************************************\n");
+        printf("* 1. ENGAGE DEFENSES                         *\n");
+        printf("* 2. VIEW HOLY SCROLLS                       *\n");
+        printf("* 3. TOGGLE RAW-ALERT MODE (%-8s)     *\n", raw_alert_mode ? "ACTIVE" : "INACTIVE");
+        printf("* 4. EXIT (COWARDLY)                         *\n");
+        printf("**********************************************\n");
+        printf("  v%s | %s\n", VERSION, PLATFORM);
+        printf("\n> ");
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
+        command[strcspn(command, "\r\n")] = 0;
+
+        if (strcmp(command, "1") == 0 || strcasecmp(command, "ENGAGE DEFENSES") == 0) {
+            engage_defenses();
+        } else if (strcmp(command, "2") == 0 || strcasecmp(command, "VIEW HOLY SCROLLS") == 0) {
+            view_holy_scrolls();
+        } else if (strcmp(command, "3") == 0 || strcasecmp(command, "TOGGLE RAW-ALERT MODE") == 0) {
+            raw_alert_mode = !raw_alert_mode;
+            printf("\nRAW-ALERT MODE %s!\n", raw_alert_mode ? "ENGAGED" : "DISENGAGED");
+            sleep(1);
+        } else if (strcmp(command, "4") == 0 || strcasecmp(command, "EXIT") == 0) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        }
     }
 
+    secure_memzero(command, sizeof(command));
     return 0;
 }
