@@ -24,6 +24,10 @@
 #define LOG_DIR "logs"
 #define LOG_FILE "logs/holy_scrolls.txt"
 #define METER_WIDTH 20
+#define GRAPH_HEIGHT 5
+#define MAX_GRAPH_VAL 20
+#define GRAPH_THREAT_HIGH 15
+#define GRAPH_THREAT_MID 8
 
 /* ANSI Colors */
 #define RED "\x1B[31m"
@@ -93,19 +97,26 @@ void print_threat_meter(int level) {
 }
 
 /**
- * Renders the GUI graph of chaos.
+ * Renders the GUI graph of chaos with optimized rendering and clear status labels.
  */
 void print_graph_of_chaos() {
+    static const char bars_X[]    = "XXXXXXXXXXXXXXXXXXXX";
+    static const char bars_star[] = "********************";
+    static const char bars_dot[]  = "....................";
+    static const char bars_empty[] = "                    ";
+
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
-    for (int i = 5; i > 0; i--) {
-        int val = rand() % 20;
-        printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
+    for (int i = 0; i < GRAPH_HEIGHT; i++) {
+        int val = rand() % MAX_GRAPH_VAL;
+        const char *color = GRN, *status = "[SECURE  ]", *bar_char = bars_dot;
+
+        if (val >= GRAPH_THREAT_HIGH) {
+            color = RED, status = "[CRITICAL]", bar_char = bars_X;
+        } else if (val >= GRAPH_THREAT_MID) {
+            color = YEL, status = "[CAUTION ]", bar_char = bars_star;
         }
-        printf("\n");
+        printf("%2d |%s%s %.*s%.*s%s\n", val, color, status, val, bar_char,
+               MAX_GRAPH_VAL - val, bars_empty, RESET);
     }
     printf("   +-------------------- (Acorns/sec)\n");
 }
