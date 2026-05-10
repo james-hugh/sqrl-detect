@@ -1,0 +1,4 @@
+## 2026-05-07 - [Harden Authentication and Secure Memory Wipe]
+**Vulnerability:** The `authenticate_user` function used `strstr` for checking the "GLORY BE" prayer, which allowed authentication bypasses if the input contained but was not exactly the required string (e.g., "NOT GLORY BE"). Additionally, sensitive input in the `command` buffer was not cleared from memory after use.
+**Learning:** `strstr` is often too permissive for authentication checks where exact matches are expected. Standard `memset` can be optimized away by compilers, requiring a secure alternative with a compiler barrier.
+**Prevention:** Always use `strcmp` with proper newline stripping for exact string authentication. Implement a `secure_memzero` utility with a compiler barrier (`__asm__ __volatile__`) to ensure sensitive data is wiped from RAM.
