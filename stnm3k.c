@@ -24,6 +24,12 @@
 #define LOG_DIR "logs"
 #define LOG_FILE "logs/holy_scrolls.txt"
 #define METER_WIDTH 20
+#define CLEAR_SCREEN "\x1B[H\x1B[J"
+#define GRAPH_HEIGHT 5
+#define MAX_GRAPH_VAL 20
+#define THREAT_MAX_CHANGE 15
+#define GRAPH_THREAT_HIGH 15
+#define GRAPH_THREAT_MID 8
 
 /* ANSI Colors */
 #define RED "\x1B[31m"
@@ -75,20 +81,20 @@ void log_event(const char *event) {
  */
 void print_threat_meter(int level) {
     const char *color = GRN;
-    const char *status = "SECURE";
+    const char *status = "[SECURE  ]";
     static const char bars_fill[] = "####################";
     static const char bars_empty[] = "--------------------";
 
     if (level > 85) {
         color = RED;
-        status = "CRITICAL";
+        status = "[CRITICAL]";
     } else if (level > 70) {
         color = YEL;
-        status = "CAUTION";
+        status = "[CAUTION ]";
     }
 
     int bars = (level * METER_WIDTH) / 100;
-    printf("SQUIRREL THREAT METER: %s[%s] [%.*s%.*s] %d%%%s\n",
+    printf("SQUIRREL THREAT METER: %s%s [%.*s%.*s] %d%%%s\n",
            color, status, bars, bars_fill, METER_WIDTH - bars, bars_empty, level, RESET);
 }
 
@@ -96,16 +102,17 @@ void print_threat_meter(int level) {
  * Renders the GUI graph of chaos.
  */
 void print_graph_of_chaos() {
+    static const char bars_X[] = "XXXXXXXXXXXXXXXXXXXX";
+    static const char bars_star[] = "********************";
+    static const char bars_dot[] = "....................";
+    static const char bars_empty[] = "                    ";
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
-    for (int i = 5; i > 0; i--) {
-        int val = rand() % 20;
-        printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
-        }
-        printf("\n");
+    for (int i = GRAPH_HEIGHT; i > 0; i--) {
+        int val = rand() % MAX_GRAPH_VAL;
+        const char *color = GRN, *status = "[SECURE  ]", *buf = bars_dot;
+        if (val > GRAPH_THREAT_HIGH) { color = RED; status = "[CRITICAL]"; buf = bars_X; }
+        else if (val > GRAPH_THREAT_MID) { color = YEL; status = "[CAUTION ]"; buf = bars_star; }
+        printf("%2d | %s%s %.*s%.*s%s\n", val, color, status, val, buf, MAX_GRAPH_VAL - val, bars_empty, RESET);
     }
     printf("   +-------------------- (Acorns/sec)\n");
 }
@@ -140,12 +147,12 @@ void engage_defenses() {
     int threat_level = 10;
     while (1) {
         // Clear screen (works on most terminals)
-        printf("\033[H\033[J");
+        printf(CLEAR_SCREEN);
 
         printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
         printf("PLATFORM: %s\n\n", PLATFORM);
 
-        int change = (rand() % 31) - 15; // -15 to +15
+        int change = (rand() % (THREAT_MAX_CHANGE * 2 + 1)) - THREAT_MAX_CHANGE;
         threat_level += change;
         if (threat_level < 0) threat_level = 0;
         if (threat_level > 100) threat_level = 100;
