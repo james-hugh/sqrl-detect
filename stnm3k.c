@@ -45,6 +45,19 @@ void init_system() {
 }
 
 /**
+ * Securely zeros memory to prevent sensitive data from lingering.
+ * Uses a compiler barrier to ensure the operation is not optimized away.
+ */
+void secure_memzero(void *p, size_t n) {
+    if (p == NULL || n == 0) return;
+    volatile unsigned char *ptr = (volatile unsigned char *)p;
+    while (n--) {
+        *ptr++ = 0;
+    }
+    __asm__ __volatile__("" : : "r"(p) : "memory");
+}
+
+/**
  * Logs a message to the holy scrolls of truth.
  * @param event The event message to log.
  */
@@ -184,17 +197,26 @@ int authenticate_user() {
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
-        if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+        if (fgets(command, sizeof(command), stdin) == NULL) {
+            secure_memzero(command, sizeof(command));
+            return 0;
+        }
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        // Trim trailing newline for exact comparison
+        command[strcspn(command, "\r\n")] = 0;
+
+        // Use strcmp for exact match to prevent bypasses like "NOT GLORY BE"
+        if (strcmp(command, "GLORY BE") == 0) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
+            secure_memzero(command, sizeof(command));
             return 0;
         }
     }
 
+    secure_memzero(command, sizeof(command));
     printf("\nAuthentication successful. Welcome, Sentinel.\n");
     return 1;
 }
