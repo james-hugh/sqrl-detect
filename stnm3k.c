@@ -30,6 +30,7 @@
 #define GRN "\x1B[32m"
 #define YEL "\x1B[33m"
 #define RESET "\x1B[0m"
+#define CLEAR_SCREEN "\x1B[H\x1B[J"
 
 /* --- CORE SYSTEM UTILITIES --- */
 
@@ -75,20 +76,20 @@ void log_event(const char *event) {
  */
 void print_threat_meter(int level) {
     const char *color = GRN;
-    const char *status = "SECURE";
+    const char *status = "[SECURE  ]";
     static const char bars_fill[] = "####################";
     static const char bars_empty[] = "--------------------";
 
     if (level > 85) {
         color = RED;
-        status = "CRITICAL";
+        status = "[CRITICAL]";
     } else if (level > 70) {
         color = YEL;
-        status = "CAUTION";
+        status = "[CAUTION ]";
     }
 
     int bars = (level * METER_WIDTH) / 100;
-    printf("SQUIRREL THREAT METER: %s[%s] [%.*s%.*s] %d%%%s\n",
+    printf("SQUIRREL THREAT METER: %s%s [%.*s%.*s] %d%%%s\n",
            color, status, bars, bars_fill, METER_WIDTH - bars, bars_empty, level, RESET);
 }
 
@@ -99,15 +100,25 @@ void print_graph_of_chaos() {
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
         int val = rand() % 20;
-        printf("%2d |", val);
+        const char *color = GRN;
+        const char *status = "[SECURE  ]";
+        if (val > 15) {
+            color = RED;
+            status = "[CRITICAL]";
+        } else if (val > 8) {
+            color = YEL;
+            status = "[CAUTION ]";
+        }
+
+        printf("%s%s %2d |", color, status, val);
         for (int j = 0; j < val; j++) {
             if (val > 15) printf("X");
             else if (val > 8) printf("*");
             else printf(".");
         }
-        printf("\n");
+        printf("%s\n", RESET);
     }
-    printf("   +-------------------- (Acorns/sec)\n");
+    printf("               +-------------------- (Acorns/sec)\n");
 }
 
 /* --- CORE ENGINE LOGIC --- */
@@ -140,7 +151,7 @@ void engage_defenses() {
     int threat_level = 10;
     while (1) {
         // Clear screen (works on most terminals)
-        printf("\033[H\033[J");
+        printf(CLEAR_SCREEN);
 
         printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
         printf("PLATFORM: %s\n\n", PLATFORM);
