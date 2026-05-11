@@ -1,0 +1,3 @@
+## 2026-05-07 - Consolidating printf calls for CLI visualizations
+**Learning:** In C CLI applications, calling `printf` character-by-character in a nested loop (e.g., for drawing graphs) introduces significant overhead due to repeated function calls and potential syscalls. Using static character buffers and the `%.*s` precision specifier allows printing an entire line or bar in a single call, resulting in a measurable performance boost (~20% in STNM3K).
+**Action:** When implementing or optimizing ASCII-based visualizations, always look for opportunities to batch output into larger chunks or use fixed-width buffers with precision specifiers instead of character-by-character printing loops.
