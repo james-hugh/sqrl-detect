@@ -1,0 +1,4 @@
+## 2026-05-07 - [Authentication Bypass and Sensitive Data Exposure]
+**Vulnerability:** The `authenticate_user` function used `strstr` for checking the sacred prayer, allowing any input containing "GLORY BE" to pass (e.g., "NOT GLORY BE"). Additionally, the user input buffer was not cleared after use, potentially leaving sensitive data in memory.
+**Learning:** Substring matching for authentication tokens or secrets is insecure as it allows for bypasses with crafted inputs. Sensitive memory should always be wiped to prevent data leakage in case of memory dumps or use-after-free vulnerabilities.
+**Prevention:** Use `strcmp` for exact matches after proper sanitization (like trimming newlines) and implement a `secure_memzero` function that uses compiler barriers to ensure sensitive memory is actually cleared.
