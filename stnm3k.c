@@ -67,6 +67,16 @@ void log_event(const char *event) {
     fclose(fp);
 }
 
+/**
+ * Securely wipes a memory buffer.
+ * @param v Pointer to the buffer.
+ * @param n Size of the buffer in bytes.
+ */
+void secure_memzero(void *v, size_t n) {
+    volatile unsigned char *p = v;
+    while (n--) *p++ = 0;
+}
+
 /* --- VISUALIZATION ENGINE --- */
 
 /**
@@ -178,25 +188,40 @@ void engage_defenses() {
 int authenticate_user() {
     char command[100];
     int prayer_count = 0;
+    int authenticated = 0;
 
     printf("🖥️  STNM3K v%s INITIALIZED\n", VERSION);
     printf("Recite \"GLORY BE\" three times to proceed.\n");
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
-        if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+        if (fgets(command, sizeof(command), stdin) == NULL) {
+            printf("\nINCORRECT PRAYER.\n");
+            printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
+            break;
+        }
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        // Strip trailing newline
+        command[strcspn(command, "\r\n")] = 0;
+
+        // Security: Use strcmp for exact match instead of strstr to prevent bypass
+        if (strcmp(command, "GLORY BE") == 0) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
-            return 0;
+            break;
         }
     }
 
-    printf("\nAuthentication successful. Welcome, Sentinel.\n");
-    return 1;
+    if (prayer_count == 3) {
+        printf("\nAuthentication successful. Welcome, Sentinel.\n");
+        authenticated = 1;
+    }
+
+    // Security: Wipe the sensitive prayer buffer from memory
+    secure_memzero(command, sizeof(command));
+    return authenticated;
 }
 
 /* --- MAIN ENTRY POINT --- */
