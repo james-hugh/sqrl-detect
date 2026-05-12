@@ -131,10 +131,14 @@ const char* get_random_threat() {
 
 /**
  * Enters the main monitoring loop.
+ * @param raw_alert_mode If non-zero, increases threat level volatility.
  */
-void engage_defenses() {
+void engage_defenses(int raw_alert_mode) {
     printf("\n--- ENGAGING DEFENSES ---\n");
     printf("GLORY BE! GLORY BE! GLORY BE!\n");
+    if (raw_alert_mode) {
+        printf("RAW-ALERT MODE ACTIVE: MAXIMUM PARANOIA ENGAGED.\n");
+    }
     log_event("DEFENSES ENGAGED. SHARPENING ACORNS.");
 
     int threat_level = 10;
@@ -145,7 +149,8 @@ void engage_defenses() {
         printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
         printf("PLATFORM: %s\n\n", PLATFORM);
 
-        int change = (rand() % 31) - 15; // -15 to +15
+        int volatility = raw_alert_mode ? 20 : 15;
+        int change = (rand() % (volatility * 2 + 1)) - volatility;
         threat_level += change;
         if (threat_level < 0) threat_level = 0;
         if (threat_level > 100) threat_level = 100;
@@ -172,6 +177,27 @@ void engage_defenses() {
 }
 
 /**
+ * Displays the holy scrolls of truth from the log file.
+ */
+void view_holy_scrolls() {
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("\nThe holy scrolls are empty or missing. The squirrels may have eaten them.\n");
+    } else {
+        printf("\n--- THE HOLY SCROLLS OF TRUTH ---\n");
+        char buffer[256];
+        while (fgets(buffer, sizeof(buffer), fp) != NULL) {
+            printf("%s", buffer);
+        }
+        fclose(fp);
+        printf("--- END OF SCROLLS ---\n");
+    }
+    printf("\nPress Enter to return to the sacred main menu...");
+    char dummy[10];
+    if (fgets(dummy, sizeof(dummy), stdin) == NULL) return;
+}
+
+/**
  * Handles user authentication via the sacred prayer.
  * @return 1 if authenticated, 0 otherwise.
  */
@@ -186,7 +212,10 @@ int authenticate_user() {
         printf("(%d/3) > ", prayer_count + 1);
         if (fgets(command, sizeof(command), stdin) == NULL) return 0;
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        // Remove newline
+        command[strcspn(command, "\r\n")] = 0;
+
+        if (strcmp(command, "GLORY BE") == 0) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
@@ -208,16 +237,31 @@ int main() {
         return 1;
     }
 
+    int raw_alert_mode = 0;
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+    while (1) {
+        printf("\n--- SACRED MAIN MENU ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. VIEW HOLY SCROLLS\n");
+        printf("3. TOGGLE RAW-ALERT MODE (Status: %s)\n", raw_alert_mode ? "ON" : "OFF");
+        printf("4. EXIT (COWARDLY)\n");
+        printf("> ");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
+
+        if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
+            engage_defenses(raw_alert_mode);
+        } else if (strstr(command, "VIEW HOLY SCROLLS") != NULL || strstr(command, "2") != NULL) {
+            view_holy_scrolls();
+        } else if (strstr(command, "TOGGLE RAW-ALERT MODE") != NULL || strstr(command, "3") != NULL) {
+            raw_alert_mode = !raw_alert_mode;
+            printf("RAW-ALERT MODE is now %s.\n", raw_alert_mode ? "ON" : "OFF");
+        } else if (strstr(command, "EXIT") != NULL || strstr(command, "4") != NULL) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        } else {
+            printf("The Google Machine is confused by your input. Try again.\n");
+        }
     }
 
     return 0;
