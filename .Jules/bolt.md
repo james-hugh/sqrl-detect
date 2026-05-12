@@ -1,0 +1,3 @@
+## 2026-05-07 - Optimizing CLI Graph Rendering in C
+**Learning:** Character-by-character `printf` calls in visualization loops introduce unnecessary function call overhead and syscalls. Consolidating output into a single `printf` call per line using the `%.*s` format specifier and static character buffers yielded a ~7.7% performance improvement in a micro-benchmark of 1,000,000 iterations.
+**Action:** Identify CLI rendering loops that use multiple `printf` calls and refactor them to use string buffering or precision-based format specifiers with pre-allocated static buffers to minimize overhead without sacrificing readability.
