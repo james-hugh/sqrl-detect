@@ -31,7 +31,18 @@
 #define YEL "\x1B[33m"
 #define RESET "\x1B[0m"
 
+/* Global state */
+int raw_alert_mode = 0;
+
 /* --- CORE SYSTEM UTILITIES --- */
+
+/**
+ * Securely zeros out a memory buffer.
+ */
+void secure_memzero(void *v, size_t n) {
+    volatile unsigned char *p = (volatile unsigned char *)v;
+    while (n--) *p++ = 0;
+}
 
 /**
  * Initializes the system by seeding the RNG and ensuring the log directory exists.
@@ -88,7 +99,7 @@ void print_threat_meter(int level) {
     }
 
     int bars = (level * METER_WIDTH) / 100;
-    printf("SQUIRREL THREAT METER: %s[%s] [%.*s%.*s] %d%%%s\n",
+    printf("SQUIRREL THREAT METER: %s[%-8s] [%.*s%.*s] %d%%%s\n",
            color, status, bars, bars_fill, METER_WIDTH - bars, bars_empty, level, RESET);
 }
 
@@ -96,18 +107,30 @@ void print_threat_meter(int level) {
  * Renders the GUI graph of chaos.
  */
 void print_graph_of_chaos() {
+    static const char bars_X[] = "XXXXXXXXXXXXXXXXXXXX";
+    static const char bars_star[] = "********************";
+    static const char bars_dot[] = "....................";
+
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
-    for (int i = 5; i > 0; i--) {
-        int val = rand() % 20;
-        printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
+    for (int i = 0; i < 5; i++) {
+        int val = rand() % 21;
+        const char *status = "SECURE";
+        const char *color = GRN;
+        const char *chars = bars_dot;
+
+        if (val > 16) {
+            status = "CRITICAL";
+            color = RED;
+            chars = bars_X;
+        } else if (val > 13) {
+            status = "CAUTION";
+            color = YEL;
+            chars = bars_star;
         }
-        printf("\n");
+
+        printf("%s[%-8s] %2d |%.*s%s\n", color, status, val, val, chars, RESET);
     }
-    printf("   +-------------------- (Acorns/sec)\n");
+    printf("               +-------------------- (Acorns/sec)\n");
 }
 
 /* --- CORE ENGINE LOGIC --- */
@@ -130,6 +153,38 @@ const char* get_random_threat() {
 }
 
 /**
+ * Displays the contents of the holy scrolls.
+ */
+void view_holy_scrolls() {
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("\nThe holy scrolls are empty or missing. Perhaps the squirrels have eaten them.\n");
+        return;
+    }
+
+    printf("\n--- READING THE HOLY SCROLLS OF TRUTH ---\n");
+    char line[256];
+    while (fgets(line, sizeof(line), fp)) {
+        printf("%s", line);
+    }
+    fclose(fp);
+
+    printf("\nPress ENTER to return to the sacred main menu...");
+    char dummy[10];
+    if (fgets(dummy, sizeof(dummy), stdin) == NULL) return;
+    dummy[strcspn(dummy, "\r\n")] = 0;
+}
+
+/**
+ * Toggles the RAW-ALERT mode.
+ */
+void toggle_raw_alert_mode() {
+    raw_alert_mode = !raw_alert_mode;
+    printf("\nRAW-ALERT MODE: %s\n", raw_alert_mode ? "ENABLED (MAXIMUM PARANOIA)" : "DISABLED");
+    log_event(raw_alert_mode ? "RAW-ALERT MODE ENABLED" : "RAW-ALERT MODE DISABLED");
+}
+
+/**
  * Enters the main monitoring loop.
  */
 void engage_defenses() {
@@ -145,7 +200,8 @@ void engage_defenses() {
         printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
         printf("PLATFORM: %s\n\n", PLATFORM);
 
-        int change = (rand() % 31) - 15; // -15 to +15
+        int range = raw_alert_mode ? 20 : 15;
+        int change = (rand() % (range * 2 + 1)) - range;
         threat_level += change;
         if (threat_level < 0) threat_level = 0;
         if (threat_level > 100) threat_level = 100;
@@ -178,25 +234,32 @@ void engage_defenses() {
 int authenticate_user() {
     char command[100];
     int prayer_count = 0;
+    int authenticated = 0;
 
     printf("🖥️  STNM3K v%s INITIALIZED\n", VERSION);
     printf("Recite \"GLORY BE\" three times to proceed.\n");
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
-        if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
+        command[strcspn(command, "\r\n")] = 0;
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        if (strcmp(command, "GLORY BE") == 0) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
-            return 0;
+            break;
         }
     }
 
-    printf("\nAuthentication successful. Welcome, Sentinel.\n");
-    return 1;
+    if (prayer_count == 3) {
+        printf("\nAuthentication successful. Welcome, Sentinel.\n");
+        authenticated = 1;
+    }
+
+    secure_memzero(command, sizeof(command));
+    return authenticated;
 }
 
 /* --- MAIN ENTRY POINT --- */
@@ -209,15 +272,28 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\n--- SACRED MAIN MENU ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. VIEW HOLY SCROLLS\n");
+        printf("3. TOGGLE RAW-ALERT MODE\n");
+        printf("4. EXIT (COWARDLY)\n");
+        printf("> ");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
+        command[strcspn(command, "\r\n")] = 0;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (strcmp(command, "1") == 0 || strcmp(command, "ENGAGE DEFENSES") == 0) {
+            engage_defenses();
+        } else if (strcmp(command, "2") == 0 || strcmp(command, "VIEW HOLY SCROLLS") == 0) {
+            view_holy_scrolls();
+        } else if (strcmp(command, "3") == 0 || strcmp(command, "TOGGLE RAW-ALERT MODE") == 0) {
+            toggle_raw_alert_mode();
+        } else if (strcmp(command, "4") == 0 || strcmp(command, "EXIT (COWARDLY)") == 0) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        } else {
+            printf("Unknown command. The Polish cows are confused.\n");
+        }
     }
 
     return 0;
