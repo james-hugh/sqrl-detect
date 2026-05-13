@@ -88,7 +88,7 @@ void print_threat_meter(int level) {
     }
 
     int bars = (level * METER_WIDTH) / 100;
-    printf("SQUIRREL THREAT METER: %s[%s] [%.*s%.*s] %d%%%s\n",
+    printf("SQUIRREL THREAT METER: %s[%-8s] [%.*s%.*s] %d%%%s\n",
            color, status, bars, bars_fill, METER_WIDTH - bars, bars_empty, level, RESET);
 }
 
@@ -97,17 +97,30 @@ void print_threat_meter(int level) {
  */
 void print_graph_of_chaos() {
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
+    static const char bars_X[]    = "XXXXXXXXXXXXXXXXXXXX";
+    static const char bars_star[] = "********************";
+    static const char bars_dot[]  = "....................";
+
     for (int i = 5; i > 0; i--) {
-        int val = rand() % 20;
-        printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
+        int val = rand() % 21;
+        const char *color = GRN;
+        const char *status = "SECURE";
+        const char *bars_char = bars_dot;
+
+        if (val > 16) {
+            color = RED;
+            status = "CRITICAL";
+            bars_char = bars_X;
+        } else if (val > 13) {
+            color = YEL;
+            status = "CAUTION";
+            bars_char = bars_star;
         }
-        printf("\n");
+
+        printf("%s[%-8s] %2d |%.*s%s\n",
+               color, status, val, val, bars_char, RESET);
     }
-    printf("   +-------------------- (Acorns/sec)\n");
+    printf("               +-------------------- (Acorns/sec)\n");
 }
 
 /* --- CORE ENGINE LOGIC --- */
