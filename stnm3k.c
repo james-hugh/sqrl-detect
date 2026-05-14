@@ -25,6 +25,12 @@
 #define LOG_FILE "logs/holy_scrolls.txt"
 #define METER_WIDTH 20
 
+static const char BARS_FILL[]  = "####################";
+static const char BARS_EMPTY[] = "--------------------";
+static const char BARS_X[]     = "XXXXXXXXXXXXXXXXXXXX";
+static const char BARS_STAR[]  = "********************";
+static const char BARS_DOT[]   = "....................";
+
 /* ANSI Colors */
 #define RED "\x1B[31m"
 #define GRN "\x1B[32m"
@@ -76,8 +82,6 @@ void log_event(const char *event) {
 void print_threat_meter(int level) {
     const char *color = GRN;
     const char *status = "SECURE";
-    static const char bars_fill[] = "####################";
-    static const char bars_empty[] = "--------------------";
 
     if (level > 85) {
         color = RED;
@@ -88,8 +92,8 @@ void print_threat_meter(int level) {
     }
 
     int bars = (level * METER_WIDTH) / 100;
-    printf("SQUIRREL THREAT METER: %s[%s] [%.*s%.*s] %d%%%s\n",
-           color, status, bars, bars_fill, METER_WIDTH - bars, bars_empty, level, RESET);
+    printf("SQUIRREL THREAT METER: %s[%-8s] [%.*s%.*s] %d%%%s\n",
+           color, status, bars, BARS_FILL, METER_WIDTH - bars, BARS_EMPTY, level, RESET);
 }
 
 /**
@@ -98,16 +102,24 @@ void print_threat_meter(int level) {
 void print_graph_of_chaos() {
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
-        int val = rand() % 20;
-        printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
+        int val = rand() % 21;
+        const char *color = GRN;
+        const char *status = "SECURE";
+        const char *fill_ptr = BARS_DOT;
+
+        if (val > 16) {
+            color = RED;
+            status = "CRITICAL";
+            fill_ptr = BARS_X;
+        } else if (val > 13) {
+            color = YEL;
+            status = "CAUTION";
+            fill_ptr = BARS_STAR;
         }
-        printf("\n");
+
+        printf("%s[%-8s] %2d |%.*s%s\n", color, status, val, val, fill_ptr, RESET);
     }
-    printf("   +-------------------- (Acorns/sec)\n");
+    printf("               +-------------------- (Acorns/sec)\n");
 }
 
 /* --- CORE ENGINE LOGIC --- */
