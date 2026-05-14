@@ -130,6 +130,47 @@ const char* get_random_threat() {
 }
 
 /**
+ * Displays the contents of the holy scrolls.
+ */
+void view_holy_scrolls() {
+    printf("\n--- VIEWING HOLY SCROLLS OF TRUTH ---\n");
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("The scrolls are empty. No squirrel treachery recorded... yet.\n");
+        return;
+    }
+
+    char buffer[256];
+    while (fgets(buffer, sizeof(buffer), fp) != NULL) {
+        printf("%s", buffer);
+    }
+    fclose(fp);
+    printf("--- END OF SCROLLS ---\n");
+}
+
+/**
+ * Performs a thematic status check on the fungal network.
+ */
+void check_fungal_network() {
+    printf("\n--- FUNGAL NETWORK MESSAGING (FNM) STATUS ---\n");
+    printf("Connecting to imaginary mushroom network... ");
+    fflush(stdout);
+    usleep(500000); // 0.5s pause for dramatic effect
+    printf("CONNECTED.\n");
+
+    const char* statuses[] = {
+        "Spores are vibrating with holy energy.",
+        "Mushroom nodes are currently optimal.",
+        "Mycelial paths clear of WiFi acorns.",
+        "High-frequency fungal chatter detected.",
+        "The mushroom network is watching the Google Machine."
+    };
+    printf("Current Status: %s\n", statuses[rand() % 5]);
+    printf("Integrity: %s100%% (GLORY BE)%s\n", GRN, RESET);
+    printf("---------------------------------------------\n");
+}
+
+/**
  * Enters the main monitoring loop.
  */
 void engage_defenses() {
@@ -209,15 +250,30 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\n--- MAIN MENU ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. VIEW HOLY SCROLLS\n");
+        printf("3. CHECK FUNGAL NETWORK\n");
+        printf("4. EXIT (COWARDLY)\n");
+        printf("> ");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        // Strip newline
+        command[strcspn(command, "\r\n")] = 0;
+
+        if (strstr(command, "1") != NULL || strstr(command, "ENGAGE DEFENSES") != NULL) {
+            engage_defenses();
+        } else if (strstr(command, "2") != NULL || strstr(command, "VIEW HOLY SCROLLS") != NULL) {
+            view_holy_scrolls();
+        } else if (strstr(command, "3") != NULL || strstr(command, "CHECK FUNGAL NETWORK") != NULL) {
+            check_fungal_network();
+        } else if (strstr(command, "4") != NULL || strstr(command, "EXIT") != NULL) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        } else {
+            printf("Invalid command. The Google Machine is laughing at your indecision.\n");
+        }
     }
 
     return 0;
