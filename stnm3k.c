@@ -45,6 +45,14 @@ void init_system() {
 }
 
 /**
+ * Securely wipes a memory buffer to prevent sensitive data leakage.
+ */
+void secure_memzero(void *v, size_t n) {
+    volatile unsigned char *p = v;
+    while (n--) *p++ = 0;
+}
+
+/**
  * Logs a message to the holy scrolls of truth.
  * @param event The event message to log.
  */
@@ -88,7 +96,7 @@ void print_threat_meter(int level) {
     }
 
     int bars = (level * METER_WIDTH) / 100;
-    printf("SQUIRREL THREAT METER: %s[%s] [%.*s%.*s] %d%%%s\n",
+    printf("SQUIRREL THREAT METER: %s[%-8s] [%.*s%.*s] %d%%%s\n",
            color, status, bars, bars_fill, METER_WIDTH - bars, bars_empty, level, RESET);
 }
 
@@ -96,21 +104,59 @@ void print_threat_meter(int level) {
  * Renders the GUI graph of chaos.
  */
 void print_graph_of_chaos() {
+    static const char BARS_X[]     = "XXXXXXXXXXXXXXXXXXXX";
+    static const char BARS_STAR[]  = "********************";
+    static const char BARS_DOT[]   = "....................";
+    static const char BARS_EMPTY[] = "                    ";
+
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
-    for (int i = 5; i > 0; i--) {
-        int val = rand() % 20;
-        printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
-        }
-        printf("\n");
+    for (int i = 0; i < 5; i++) {
+        int val = rand() % 21;
+        const char *bars = (val > 16) ? BARS_X : (val > 13) ? BARS_STAR : BARS_DOT;
+        const char *status = (val > 16) ? "CRITICAL" : (val > 13) ? "CAUTION " : "SECURE  ";
+
+        printf("[%s] %2d |%.*s%.*s\n",
+               status, val, val, bars, 20 - val, BARS_EMPTY);
     }
-    printf("   +-------------------- (Acorns/sec)\n");
+    printf("               +-------------------- (Acorns/sec)\n");
 }
 
 /* --- CORE ENGINE LOGIC --- */
+
+/**
+ * Displays the contents of the holy scrolls (logs).
+ */
+void view_holy_scrolls() {
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("\nThe holy scrolls are empty or missing. The squirrels are laughing.\n");
+        return;
+    }
+
+    printf("\n--- THE HOLY SCROLLS OF TRUTH ---\n");
+    char line[256];
+    while (fgets(line, sizeof(line), fp)) {
+        printf("%s", line);
+    }
+    fclose(fp);
+    printf("--- END OF SCROLLS ---\n");
+}
+
+/**
+ * Checks the status of the imaginary fungal network.
+ */
+void check_fungal_network() {
+    const char *statuses[] = {
+        "SPORULATING",
+        "DECAYING (SUSPICIOUS)",
+        "MYCELIUM OVERRUN",
+        "SQUIRREL-INFECTED SPORES",
+        "GLORY BE (OPTIMAL)"
+    };
+    printf("\n--- FUNGAL NETWORK STATUS ---\n");
+    printf("Current Connectivity: %s\n", statuses[rand() % 5]);
+    printf("Pillow Fort Command: ENCRYPTED\n");
+}
 
 /**
  * Returns a random threat message for the paranoid user.
@@ -178,25 +224,34 @@ void engage_defenses() {
 int authenticate_user() {
     char command[100];
     int prayer_count = 0;
+    int success = 0;
 
     printf("🖥️  STNM3K v%s INITIALIZED\n", VERSION);
     printf("Recite \"GLORY BE\" three times to proceed.\n");
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
-        if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
+
+        command[strcspn(command, "\r\n")] = 0;
 
         if (strstr(command, "GLORY BE") != NULL) {
             prayer_count++;
+            printf("Prayer accepted. GLORY BE!\n");
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
-            return 0;
+            break;
         }
     }
 
-    printf("\nAuthentication successful. Welcome, Sentinel.\n");
-    return 1;
+    if (prayer_count == 3) {
+        printf("\nAuthentication successful. Welcome, Sentinel.\n");
+        success = 1;
+    }
+
+    secure_memzero(command, sizeof(command));
+    return success;
 }
 
 /* --- MAIN ENTRY POINT --- */
@@ -209,15 +264,29 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\n--- MAIN MENU ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. VIEW HOLY SCROLLS\n");
+        printf("3. CHECK FUNGAL NETWORK\n");
+        printf("4. EXIT (COWARDLY)\n");
+        printf("> ");
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
+        command[strcspn(command, "\r\n")] = 0;
+
+        if (strstr(command, "1") || strstr(command, "ENGAGE DEFENSES")) {
+            engage_defenses();
+        } else if (strstr(command, "2") || strstr(command, "VIEW HOLY SCROLLS")) {
+            view_holy_scrolls();
+        } else if (strstr(command, "3") || strstr(command, "CHECK FUNGAL NETWORK")) {
+            check_fungal_network();
+        } else if (strstr(command, "4") || strstr(command, "EXIT")) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        } else {
+            printf("Invalid command. The Google Machine is confused.\n");
+        }
     }
 
     return 0;
