@@ -25,6 +25,8 @@
 #define LOG_FILE "logs/holy_scrolls.txt"
 #define METER_WIDTH 20
 
+int cow_sync_enabled = 0;
+
 /* ANSI Colors */
 #define RED "\x1B[31m"
 #define GRN "\x1B[32m"
@@ -63,7 +65,11 @@ void log_event(const char *event) {
         timestamp = "UNKNOWN TIME";
     }
 
-    fprintf(fp, "[%s] COCAINE-COW-LOG: %s\n", timestamp, event);
+    if (cow_sync_enabled) {
+        fprintf(fp, "[%s] [COW-SYNCED] COCAINE-COW-LOG: %s\n", timestamp, event);
+    } else {
+        fprintf(fp, "[%s] COCAINE-COW-LOG: %s\n", timestamp, event);
+    }
     fclose(fp);
 }
 
@@ -111,6 +117,29 @@ void print_graph_of_chaos() {
 }
 
 /* --- CORE ENGINE LOGIC --- */
+
+/**
+ * Views the holy scrolls of truth (logs).
+ */
+void view_holy_scrolls() {
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("\nThe holy scrolls are empty or missing. The squirrels may have eaten them.\n");
+        return;
+    }
+
+    printf("\n--- READING THE HOLY SCROLLS ---\n");
+    char line[256];
+    while (fgets(line, sizeof(line), fp)) {
+        printf("%s", line);
+    }
+    printf("--- END OF SCROLLS ---\n");
+    fclose(fp);
+
+    printf("\nPress Enter to return to the menu...");
+    char buffer[10];
+    if (fgets(buffer, sizeof(buffer), stdin) == NULL) return;
+}
 
 /**
  * Returns a random threat message for the paranoid user.
@@ -188,6 +217,7 @@ int authenticate_user() {
 
         if (strstr(command, "GLORY BE") != NULL) {
             prayer_count++;
+            printf("Prayer accepted. GLORY BE!\n");
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
@@ -209,15 +239,28 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\n--- STNM3K MAIN MENU ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. VIEW HOLY SCROLLS\n");
+        printf("3. TOGGLE COW SYNC (Currently: %s)\n", cow_sync_enabled ? "ENABLED" : "DISABLED");
+        printf("4. EXIT (COWARDLY)\n");
+        printf("> ");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (strstr(command, "1") != NULL || strstr(command, "ENGAGE DEFENSES") != NULL) {
+            engage_defenses();
+        } else if (strstr(command, "2") != NULL || strstr(command, "VIEW HOLY SCROLLS") != NULL) {
+            view_holy_scrolls();
+        } else if (strstr(command, "3") != NULL || strstr(command, "TOGGLE COW SYNC") != NULL) {
+            cow_sync_enabled = !cow_sync_enabled;
+            printf("Cow Synchronization %s.\n", cow_sync_enabled ? "Enabled" : "Disabled");
+        } else if (strstr(command, "4") != NULL || strstr(command, "EXIT") != NULL) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        } else {
+            printf("The Google Machine is confused by your input. Try again.\n");
+        }
     }
 
     return 0;
