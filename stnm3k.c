@@ -34,6 +34,14 @@
 /* --- CORE SYSTEM UTILITIES --- */
 
 /**
+ * Securely zeros out a memory buffer.
+ */
+void secure_memzero(void *v, size_t n) {
+    volatile unsigned char *p = v;
+    while (n--) *p++ = 0;
+}
+
+/**
  * Initializes the system by seeding the RNG and ensuring the log directory exists.
  */
 void init_system() {
@@ -88,7 +96,7 @@ void print_threat_meter(int level) {
     }
 
     int bars = (level * METER_WIDTH) / 100;
-    printf("SQUIRREL THREAT METER: %s[%s] [%.*s%.*s] %d%%%s\n",
+    printf("SQUIRREL THREAT METER: %s[%-8s] [%.*s%.*s] %3d%%%s\n",
            color, status, bars, bars_fill, METER_WIDTH - bars, bars_empty, level, RESET);
 }
 
@@ -96,18 +104,30 @@ void print_threat_meter(int level) {
  * Renders the GUI graph of chaos.
  */
 void print_graph_of_chaos() {
+    static const char BARS_X[]     = "XXXXXXXXXXXXXXXXXXXX";
+    static const char BARS_STAR[]  = "********************";
+    static const char BARS_DOT[]   = "....................";
+
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
-    for (int i = 5; i > 0; i--) {
-        int val = rand() % 20;
-        printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
+    for (int i = 0; i < 5; i++) {
+        int val = rand() % 21; // 0 to 20
+        const char *color = GRN;
+        const char *status = "SECURE  ";
+        const char *bars = BARS_DOT;
+
+        if (val > 16) {
+            color = RED;
+            status = "CRITICAL";
+            bars = BARS_X;
+        } else if (val > 13) {
+            color = YEL;
+            status = "CAUTION ";
+            bars = BARS_STAR;
         }
-        printf("\n");
+
+        printf("%s[%s]%s %2d |%.*s\n", color, status, RESET, val, val, bars);
     }
-    printf("   +-------------------- (Acorns/sec)\n");
+    printf("               +-------------------- (Acorns/sec)\n");
 }
 
 /* --- CORE ENGINE LOGIC --- */
@@ -142,8 +162,10 @@ void engage_defenses() {
         // Clear screen (works on most terminals)
         printf("\033[H\033[J");
 
-        printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
-        printf("PLATFORM: %s\n\n", PLATFORM);
+        printf("======================================================================\n");
+        printf("   🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
+        printf("   PLATFORM: %s\n", PLATFORM);
+        printf("======================================================================\n\n");
 
         int change = (rand() % 31) - 15; // -15 to +15
         threat_level += change;
@@ -178,25 +200,36 @@ void engage_defenses() {
 int authenticate_user() {
     char command[100];
     int prayer_count = 0;
+    int authenticated = 0;
 
-    printf("🖥️  STNM3K v%s INITIALIZED\n", VERSION);
+    printf("======================================================================\n");
+    printf("   🖥️  STNM3K v%s INITIALIZED\n", VERSION);
+    printf("======================================================================\n");
     printf("Recite \"GLORY BE\" three times to proceed.\n");
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
-        if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
+
+        command[strcspn(command, "\r\n")] = 0;
 
         if (strstr(command, "GLORY BE") != NULL) {
             prayer_count++;
+            printf("Prayer accepted. GLORY BE!\n");
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
-            return 0;
+            break;
         }
     }
 
-    printf("\nAuthentication successful. Welcome, Sentinel.\n");
-    return 1;
+    if (prayer_count == 3) {
+        printf("\nAuthentication successful. Welcome, Sentinel.\n");
+        authenticated = 1;
+    }
+
+    secure_memzero(command, sizeof(command));
+    return authenticated;
 }
 
 /* --- MAIN ENTRY POINT --- */
@@ -209,10 +242,13 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
+    printf("\n--- MAIN MENU ---\n");
+    printf("  1. ENGAGE DEFENSES\n");
+    printf("  2. EXIT (COWARDLY)\n");
     printf("> ");
     if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+
+    command[strcspn(command, "\r\n")] = 0;
 
     if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
         engage_defenses();
