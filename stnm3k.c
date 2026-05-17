@@ -37,10 +37,19 @@
  * Initializes the system by seeding the RNG and ensuring the log directory exists.
  */
 void init_system() {
+    // Secure the process by ensuring all created files/dirs are owner-only
+    umask(0077);
     srand(time(NULL));
     struct stat st = {0};
     if (stat(LOG_DIR, &st) == -1) {
-        mkdir(LOG_DIR, 0700);
+        if (mkdir(LOG_DIR, 0700) == -1) {
+            perror("Failed to create secure log directory");
+        }
+    } else {
+        // Ensure existing directory has correct permissions
+        if (chmod(LOG_DIR, 0700) == -1) {
+            perror("Failed to secure existing log directory");
+        }
     }
 }
 
