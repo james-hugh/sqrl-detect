@@ -24,6 +24,11 @@
 #define LOG_DIR "logs"
 #define LOG_FILE "logs/holy_scrolls.txt"
 #define METER_WIDTH 20
+#define GRAPH_HEIGHT 5
+#define MAX_GRAPH_VAL 20
+#define THREAT_MAX_CHANGE 15
+#define GRAPH_THREAT_HIGH 16
+#define GRAPH_THREAT_MID 13
 
 /* ANSI Colors */
 #define RED "\x1B[31m"
@@ -38,9 +43,12 @@
  */
 void init_system() {
     srand(time(NULL));
+    umask(0077);
     struct stat st = {0};
     if (stat(LOG_DIR, &st) == -1) {
         mkdir(LOG_DIR, 0700);
+    } else {
+        chmod(LOG_DIR, 0700);
     }
 }
 
@@ -88,7 +96,7 @@ void print_threat_meter(int level) {
     }
 
     int bars = (level * METER_WIDTH) / 100;
-    printf("SQUIRREL THREAT METER: %s[%s] [%.*s%.*s] %d%%%s\n",
+    printf("SQUIRREL THREAT METER: %s[%-8s] [%.*s%.*s] %3d%%%s\n",
            color, status, bars, bars_fill, METER_WIDTH - bars, bars_empty, level, RESET);
 }
 
@@ -96,21 +104,74 @@ void print_threat_meter(int level) {
  * Renders the GUI graph of chaos.
  */
 void print_graph_of_chaos() {
+    static const char BARS_X[]     = "XXXXXXXXXXXXXXXXXXXX";
+    static const char BARS_STAR[]  = "********************";
+    static const char BARS_DOT[]   = "....................";
+    static const char BARS_EMPTY[] = "                    ";
+
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
-    for (int i = 5; i > 0; i--) {
-        int val = rand() % 20;
-        printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
+    for (int i = 0; i < GRAPH_HEIGHT; i++) {
+        int val = rand() % (MAX_GRAPH_VAL + 1);
+        const char *color = GRN;
+        const char *status = "SECURE  ";
+        const char *pattern = BARS_DOT;
+
+        if (val >= GRAPH_THREAT_HIGH) {
+            color = RED;
+            status = "CRITICAL";
+            pattern = BARS_X;
+        } else if (val >= GRAPH_THREAT_MID) {
+            color = YEL;
+            status = "CAUTION ";
+            pattern = BARS_STAR;
         }
-        printf("\n");
+
+        printf("%2d | %s[%-8s]%s %.*s%.*s\n",
+               val, color, status, RESET, val, pattern, MAX_GRAPH_VAL - val, BARS_EMPTY);
     }
     printf("   +-------------------- (Acorns/sec)\n");
 }
 
 /* --- CORE ENGINE LOGIC --- */
+
+/**
+ * Displays the contents of the holy scrolls of truth.
+ */
+void view_holy_scrolls() {
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("\nThe holy scrolls are empty. The squirrels are quiet... for now.\n");
+        return;
+    }
+
+    printf("\n--- THE HOLY SCROLLS OF TRUTH ---\n");
+    char line[256];
+    while (fgets(line, sizeof(line), fp)) {
+        printf("%s", line);
+    }
+    fclose(fp);
+    printf("--- END OF SCROLLS ---\n");
+}
+
+/**
+ * Performs a simulated network scan for WiFi acorns.
+ */
+void perform_acorn_scan() {
+    printf("\n--- INITIATING ACORN SCAN ---\n");
+    log_event("ACORN SCAN INITIATED.");
+
+    for (int i = 0; i <= 10; i++) {
+        printf("\rScanning Sector %d/10: [", i);
+        for (int j = 0; j < 10; j++) {
+            if (j < i) printf("#");
+            else printf("-");
+        }
+        printf("] %d0%%", i);
+        fflush(stdout);
+        usleep(200000); // 200ms
+    }
+    printf("\nScan complete. No new bush-based spies found... this time.\n");
+}
 
 /**
  * Returns a random threat message for the paranoid user.
@@ -184,13 +245,18 @@ int authenticate_user() {
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
-        if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+        if (fgets(command, sizeof(command), stdin) == NULL) {
+            log_event("AUTHENTICATION FAILED: INPUT STREAM CLOSED.");
+            return 0;
+        }
 
         if (strstr(command, "GLORY BE") != NULL) {
             prayer_count++;
+            printf("Prayer accepted. GLORY BE!\n");
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
+            log_event("AUTHENTICATION FAILED: INCORRECT PRAYER.");
             return 0;
         }
     }
@@ -207,18 +273,33 @@ int main() {
     if (!authenticate_user()) {
         return 1;
     }
+    log_event("USER AUTHENTICATED. SESSION STARTED.");
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\n--- MAIN MENU ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. PERFORM ACORN SCAN\n");
+        printf("3. VIEW HOLY SCROLLS\n");
+        printf("4. EXIT (COWARDLY)\n");
+        printf("> ");
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
+
+        if (command[0] == '1' || strstr(command, "ENGAGE DEFENSES") != NULL) {
+            engage_defenses();
+        } else if (command[0] == '2' || strstr(command, "ACORN SCAN") != NULL) {
+            perform_acorn_scan();
+        } else if (command[0] == '3' || strstr(command, "VIEW HOLY SCROLLS") != NULL) {
+            view_holy_scrolls();
+        } else if (command[0] == '4' || strstr(command, "EXIT") != NULL) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        } else {
+            printf("The Polish cows are confused by your input.\n");
+        }
     }
 
+    log_event("SESSION ENDED.");
     return 0;
 }
