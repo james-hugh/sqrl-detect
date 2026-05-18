@@ -37,10 +37,26 @@
  * Initializes the system by seeding the RNG and ensuring the log directory exists.
  */
 void init_system() {
+    // Set umask to ensure all files/dirs created are owner-only by default (Defense in Depth)
+    umask(0077);
     srand(time(NULL));
     struct stat st = {0};
-    if (stat(LOG_DIR, &st) == -1) {
-        mkdir(LOG_DIR, 0700);
+
+    // Use lstat to check for symlinks and avoid race conditions (Sentinel: TOCTOU protection)
+    if (lstat(LOG_DIR, &st) == -1) {
+        if (mkdir(LOG_DIR, 0700) == -1) {
+            perror("Failed to create log directory");
+        }
+    } else {
+        // Verify it is a directory and not a symlink or other file type
+        if (!S_ISDIR(st.st_mode)) {
+            fprintf(stderr, "Security Alert: '%s' exists but is not a directory. Cowardly refusing to proceed.\n", LOG_DIR);
+            exit(1);
+        }
+        // Ensure existing directory has correct owner-only permissions
+        if (chmod(LOG_DIR, 0700) == -1) {
+            perror("Failed to set log directory permissions");
+        }
     }
 }
 
