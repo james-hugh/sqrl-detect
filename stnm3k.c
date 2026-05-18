@@ -45,6 +45,54 @@ void init_system() {
 }
 
 /**
+ * Performs a simulated network scan for WiFi acorns.
+ */
+void perform_acorn_scan() {
+    printf("\n--- INITIALIZING ACORN SCAN ---\n");
+    printf("Scanning for bush-based spy signals...\n");
+
+    for (int i = 0; i <= 10; i++) {
+        printf("\r[");
+        for (int j = 0; j < 10; j++) {
+            if (j < i) printf("=");
+            else printf(" ");
+        }
+        printf("] %d0%%", i);
+        fflush(stdout);
+        usleep(200000); // 200ms delay
+    }
+    printf("\n\n");
+
+    const char* results[] = {
+        "CLEAN: No acorns detected. For now.",
+        "WARNING: Faint nutty frequency detected in backyard.",
+        "CRITICAL: WiFi Acorn found lodged in router! REMOVE MANUALLY.",
+        "ALERT: Squirrel activity spike detected during scan.",
+        "INFO: All clear. Polish cows are resting peacefully."
+    };
+    printf("SCAN RESULT: %s\n\n", results[rand() % 5]);
+}
+
+/**
+ * Displays the contents of the holy scrolls.
+ */
+void view_holy_scrolls() {
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("\nThe holy scrolls are empty. No truths have been recorded yet.\n");
+        return;
+    }
+
+    printf("\n--- READING HOLY SCROLLS OF TRUTH ---\n");
+    char line[256];
+    while (fgets(line, sizeof(line), fp)) {
+        printf("%s", line);
+    }
+    printf("--- END OF SCROLLS ---\n\n");
+    fclose(fp);
+}
+
+/**
  * Logs a message to the holy scrolls of truth.
  * @param event The event message to log.
  */
@@ -209,15 +257,27 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\n--- MAIN MENU ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. PERFORM ACORN SCAN\n");
+        printf("3. VIEW HOLY SCROLLS\n");
+        printf("4. EXIT (COWARDLY)\n");
+        printf("> ");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (strcmp(command, "1\n") == 0 || strstr(command, "ENGAGE DEFENSES") != NULL) {
+            engage_defenses();
+        } else if (strcmp(command, "2\n") == 0 || strstr(command, "SCAN") != NULL) {
+            perform_acorn_scan();
+        } else if (strcmp(command, "3\n") == 0 || strstr(command, "VIEW") != NULL) {
+            view_holy_scrolls();
+        } else if (strcmp(command, "4\n") == 0 || strstr(command, "EXIT") != NULL) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        } else {
+            printf("UNKNOWN COMMAND. The Google Machine is trying to confuse you!\n");
+        }
     }
 
     return 0;
