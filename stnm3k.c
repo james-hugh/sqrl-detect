@@ -34,13 +34,31 @@
 /* --- CORE SYSTEM UTILITIES --- */
 
 /**
- * Initializes the system by seeding the RNG and ensuring the log directory exists.
+ * Initializes the system by seeding the RNG and ensuring the log directory exists with secure permissions.
  */
 void init_system() {
+    // Set secure umask (owner only) for all files/dirs created by this process
+    umask(0077);
     srand(time(NULL));
+
     struct stat st = {0};
-    if (stat(LOG_DIR, &st) == -1) {
-        mkdir(LOG_DIR, 0700);
+    // Use lstat to detect symlinks and prevent hijacking
+    if (lstat(LOG_DIR, &st) == -1) {
+        if (mkdir(LOG_DIR, 0700) != 0) {
+            perror("CRITICAL SECURITY ALERT: Failed to create secure log directory");
+            exit(EXIT_FAILURE);
+        }
+    } else {
+        // Path exists. Ensure it's a directory and NOT a symbolic link.
+        if (!S_ISDIR(st.st_mode)) {
+            fprintf(stderr, "CRITICAL SECURITY ALERT: Log path '%s' is not a directory or is a symbolic link!\n", LOG_DIR);
+            exit(EXIT_FAILURE);
+        }
+        // Force secure permissions on existing directory
+        if (chmod(LOG_DIR, 0700) != 0) {
+            perror("CRITICAL SECURITY ALERT: Failed to set secure permissions on log directory");
+            exit(EXIT_FAILURE);
+        }
     }
 }
 
@@ -184,18 +202,23 @@ int authenticate_user() {
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
-        if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+        if (fgets(command, sizeof(command), stdin) == NULL) {
+            log_event("AUTHENTICATION INTERRUPTED: Input stream closed.");
+            return 0;
+        }
 
         if (strstr(command, "GLORY BE") != NULL) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
+            log_event("AUTHENTICATION FAILURE: Incorrect prayer recited.");
             return 0;
         }
     }
 
     printf("\nAuthentication successful. Welcome, Sentinel.\n");
+    log_event("AUTHENTICATION SUCCESS: Sacred prayer completed.");
     return 1;
 }
 
