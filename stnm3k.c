@@ -38,9 +38,16 @@
  */
 void init_system() {
     srand(time(NULL));
+    umask(0077);
     struct stat st = {0};
-    if (stat(LOG_DIR, &st) == -1) {
-        mkdir(LOG_DIR, 0700);
+    if (lstat(LOG_DIR, &st) == -1) {
+        if (mkdir(LOG_DIR, 0700) == -1) {
+            perror("CRITICAL: Failed to create log directory");
+            exit(1);
+        }
+    } else if (!S_ISDIR(st.st_mode)) {
+        fprintf(stderr, "SECURITY ALERT: Log path exists but is not a directory! Hijack attempt suspected.\n");
+        exit(1);
     }
 }
 
@@ -68,6 +75,59 @@ void log_event(const char *event) {
 }
 
 /* --- VISUALIZATION ENGINE --- */
+
+/**
+ * Utility to wait for user to press enter.
+ */
+void wait_for_enter() {
+    printf("\nPress ENTER to return to the command center...");
+    char buffer[10];
+    if (fgets(buffer, sizeof(buffer), stdin) == NULL) {
+        // Handle EOF or error if necessary
+    }
+}
+
+/**
+ * Performs a simulated acorn scan.
+ */
+void perform_acorn_scan() {
+    printf("\n--- INITIATING ACORN SCAN ---\n");
+    printf("Scanning for bush-based spies and WiFi acorns...\n");
+
+    for (int i = 0; i <= 100; i += 5) {
+        printf("\rProgress: [%3d%%] ", i);
+        int bars = i / 5;
+        printf("[");
+        for (int j = 0; j < 20; j++) {
+            if (j < bars) printf("=");
+            else printf(" ");
+        }
+        printf("]");
+        fflush(stdout);
+        usleep(100000); // 0.1s
+    }
+    printf("\n\nSCAN COMPLETE: No new acorns detected. The perimeter is secure.\n");
+    log_event("Acorn scan completed. No threats found.");
+    wait_for_enter();
+}
+
+/**
+ * Displays the holy scrolls (logs).
+ */
+void view_holy_scrolls() {
+    printf("\n--- THE HOLY SCROLLS OF TRUTH ---\n");
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("The scrolls are empty or missing. The Google Machine may be tampering with reality.\n");
+    } else {
+        char line[256];
+        while (fgets(line, sizeof(line), fp)) {
+            printf("%s", line);
+        }
+        fclose(fp);
+    }
+    wait_for_enter();
+}
 
 /**
  * Renders the squirrel threat meter.
@@ -208,16 +268,28 @@ int main() {
         return 1;
     }
 
-    char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        char command[100];
+        printf("\n--- MAIN MENU ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. EXIT (COWARDLY)\n");
+        printf("3. PERFORM ACORN SCAN\n");
+        printf("4. VIEW HOLY SCROLLS\n");
+        printf("> ");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (strstr(command, "1") != NULL || strstr(command, "ENGAGE DEFENSES") != NULL) {
+            engage_defenses();
+        } else if (strstr(command, "2") != NULL || strstr(command, "EXIT") != NULL) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        } else if (strstr(command, "3") != NULL || strstr(command, "ACORN SCAN") != NULL) {
+            perform_acorn_scan();
+        } else if (strstr(command, "4") != NULL || strstr(command, "VIEW HOLY SCROLLS") != NULL) {
+            view_holy_scrolls();
+        } else {
+            printf("The Polish cows are confused by your input.\n");
+        }
     }
 
     return 0;
