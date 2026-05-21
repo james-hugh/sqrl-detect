@@ -38,9 +38,22 @@
  */
 void init_system() {
     srand(time(NULL));
+    umask(0077);
+
     struct stat st = {0};
-    if (stat(LOG_DIR, &st) == -1) {
-        mkdir(LOG_DIR, 0700);
+    if (lstat(LOG_DIR, &st) == -1) {
+        if (mkdir(LOG_DIR, 0700) == -1) {
+            perror("CRITICAL: Failed to create log directory");
+            exit(1);
+        }
+    } else if (!S_ISDIR(st.st_mode)) {
+        fprintf(stderr, "SECURITY ALERT: Log path exists but is not a directory! Aborting.\n");
+        exit(1);
+    }
+
+    if (chmod(LOG_DIR, 0700) == -1) {
+        perror("CRITICAL: Failed to set log directory permissions");
+        exit(1);
     }
 }
 
@@ -88,7 +101,7 @@ void print_threat_meter(int level) {
     }
 
     int bars = (level * METER_WIDTH) / 100;
-    printf("SQUIRREL THREAT METER: %s[%s] [%.*s%.*s] %d%%%s\n",
+    printf("SQUIRREL THREAT METER: %s[%-8s] [%.*s%.*s] %3d%%%s\n",
            color, status, bars, bars_fill, METER_WIDTH - bars, bars_empty, level, RESET);
 }
 
@@ -96,18 +109,29 @@ void print_threat_meter(int level) {
  * Renders the GUI graph of chaos.
  */
 void print_graph_of_chaos() {
+    static const char BARS_X[]    = "XXXXXXXXXXXXXXXXXXXX";
+    static const char BARS_STAR[] = "********************";
+    static const char BARS_DOT[]  = "....................";
+
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
         int val = rand() % 20;
-        printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
+        const char *color = GRN;
+        const char *bars = BARS_DOT;
+
+        if (val > 15) {
+            color = RED;
+            bars = BARS_X;
+        } else if (val > 8) {
+            color = YEL;
+            bars = BARS_STAR;
         }
-        printf("\n");
+
+        printf("%2d |%s%.*s%s\n", val, color, val, bars, RESET);
     }
     printf("   +-------------------- (Acorns/sec)\n");
+    printf("Legend: %s[X] CRITICAL%s  %s[*] CAUTION%s  %s[.] SECURE%s\n",
+           RED, RESET, YEL, RESET, GRN, RESET);
 }
 
 /* --- CORE ENGINE LOGIC --- */
@@ -116,7 +140,7 @@ void print_graph_of_chaos() {
  * Returns a random threat message for the paranoid user.
  */
 const char* get_random_threat() {
-    const char* threats[] = {
+    static const char* threats[] = {
         "WiFi Acorn detected in sector 7!",
         "Bush-based spy spotted near router!",
         "Talibani rodent infiltrating sacred machine!",
@@ -127,6 +151,17 @@ const char* get_random_threat() {
         "Infected acorn payload intercepted!"
     };
     return threats[rand() % 8];
+}
+
+/**
+ * Utility to wait for the user to press Enter.
+ */
+void wait_for_enter() {
+    printf("\nPress [ENTER] to return to the sacred menu...");
+    char buf[10];
+    if (fgets(buf, sizeof(buf), stdin) == NULL) {
+        // EOF handled by caller or ignored if just waiting
+    }
 }
 
 /**
@@ -184,18 +219,24 @@ int authenticate_user() {
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
-        if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+        if (fgets(command, sizeof(command), stdin) == NULL) {
+            log_event("AUTHENTICATION FAILED: Input stream closed unexpectedly.");
+            return 0;
+        }
 
         if (strstr(command, "GLORY BE") != NULL) {
             prayer_count++;
+            printf("Prayer accepted. GLORY BE!\n");
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
+            log_event("AUTHENTICATION FAILED: Incorrect prayer recited.");
             return 0;
         }
     }
 
     printf("\nAuthentication successful. Welcome, Sentinel.\n");
+    log_event("AUTHENTICATION SUCCESS: Sentinel access granted.");
     return 1;
 }
 
@@ -209,15 +250,22 @@ int main() {
     }
 
     char command[100];
+    printf("\n--- SACRED MAIN MENU ---\n");
     printf("1. ENGAGE DEFENSES\n");
     printf("2. EXIT (COWARDLY)\n");
     printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    if (fgets(command, sizeof(command), stdin) == NULL) {
+        log_event("SESSION TERMINATED: Input stream closed.");
+        return 0;
+    }
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
+    if (strcmp(command, "1\n") == 0 || strstr(command, "ENGAGE DEFENSES") != NULL) {
         engage_defenses();
+        wait_for_enter();
     } else {
         printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        log_event("SESSION TERMINATED: User chose cowardice.");
+        wait_for_enter();
     }
 
     return 0;
