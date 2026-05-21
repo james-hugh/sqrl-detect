@@ -101,13 +101,15 @@ void print_graph_of_chaos() {
         int val = rand() % 20;
         printf("%2d |", val);
         for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
+            if (val > 15) printf("%sX%s", RED, RESET);
+            else if (val > 8) printf("%s*%s", YEL, RESET);
+            else printf("%s.%s", GRN, RESET);
         }
         printf("\n");
     }
     printf("   +-------------------- (Acorns/sec)\n");
+    printf("   LEGEND: %s[X] CRITICAL%s  %s[*] CAUTION%s  %s[.] SECURE%s\n",
+           RED, RESET, YEL, RESET, GRN, RESET);
 }
 
 /* --- CORE ENGINE LOGIC --- */
