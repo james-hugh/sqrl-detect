@@ -34,13 +34,28 @@
 /* --- CORE SYSTEM UTILITIES --- */
 
 /**
- * Initializes the system by seeding the RNG and ensuring the log directory exists.
+ * Initializes the system by seeding the RNG and ensuring the log directory exists securely.
  */
 void init_system() {
+    umask(0077); // Ensure all created files/dirs are private by default
     srand(time(NULL));
-    struct stat st = {0};
-    if (stat(LOG_DIR, &st) == -1) {
-        mkdir(LOG_DIR, 0700);
+    struct stat st;
+
+    // Use lstat to prevent symlink hijack attacks
+    if (lstat(LOG_DIR, &st) == -1) {
+        if (mkdir(LOG_DIR, 0700) == -1) {
+            perror("SECURITY ALERT: Failed to create secure log directory");
+            exit(1);
+        }
+    } else {
+        if (!S_ISDIR(st.st_mode)) {
+            fprintf(stderr, "SECURITY ALERT: Log path is not a directory! Hijack suspected.\n");
+            exit(1);
+        }
+        if (chmod(LOG_DIR, 0700) == -1) {
+            perror("SECURITY ALERT: Failed to secure log directory permissions");
+            exit(1);
+        }
     }
 }
 
@@ -184,18 +199,23 @@ int authenticate_user() {
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
-        if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+        if (fgets(command, sizeof(command), stdin) == NULL) {
+            log_event("AUTHENTICATION FAILURE: Input stream closed unexpectedly.");
+            return 0;
+        }
 
         if (strstr(command, "GLORY BE") != NULL) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
+            log_event("AUTHENTICATION FAILURE: Incorrect prayer sequence.");
             return 0;
         }
     }
 
     printf("\nAuthentication successful. Welcome, Sentinel.\n");
+    log_event("AUTHENTICATION SUCCESS: Sentinel prayer accepted.");
     return 1;
 }
 
