@@ -35,12 +35,26 @@
 
 /**
  * Initializes the system by seeding the RNG and ensuring the log directory exists.
+ * Hardened to prevent symlink attacks and enforce private permissions.
  */
 void init_system() {
+    umask(0077); // Ensure all files/dirs created by this process are private by default
     srand(time(NULL));
-    struct stat st = {0};
-    if (stat(LOG_DIR, &st) == -1) {
-        mkdir(LOG_DIR, 0700);
+
+    struct stat st;
+    if (lstat(LOG_DIR, &st) == 0) {
+        // Path exists. Verify it is a directory and not a symlink to prevent hijack attempts.
+        if (!S_ISDIR(st.st_mode)) {
+            fprintf(stderr, "SECURITY ALERT: Log path exists but is not a directory or is a symbolic link!\n");
+            fprintf(stderr, "The squirrels may have compromised your logs. Aborting.\n");
+            exit(1);
+        }
+    } else {
+        // Path does not exist. Create it with strict permissions.
+        if (mkdir(LOG_DIR, 0700) == -1) {
+            perror("Failed to create holy scrolls directory");
+            exit(1);
+        }
     }
 }
 
