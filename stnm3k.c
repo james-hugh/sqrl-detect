@@ -99,15 +99,20 @@ void print_graph_of_chaos() {
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
         int val = rand() % 20;
-        printf("%2d |", val);
+        const char *bar_color = GRN;
+        char sym = '.';
+        if (val > 15) { bar_color = RED; sym = 'X'; }
+        else if (val > 8) { bar_color = YEL; sym = '*'; }
+
+        printf("%2d |%s", val, bar_color);
         for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
+            printf("%c", sym);
         }
-        printf("\n");
+        printf(RESET "\n");
     }
     printf("   +-------------------- (Acorns/sec)\n");
+    printf("LEGEND: %s[X] CRITICAL%s  %s[*] CAUTION%s  %s[.] SECURE%s\n",
+           RED, RESET, YEL, RESET, GRN, RESET);
 }
 
 /* --- CORE ENGINE LOGIC --- */
