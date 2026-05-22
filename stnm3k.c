@@ -34,13 +34,37 @@
 /* --- CORE SYSTEM UTILITIES --- */
 
 /**
+ * Utility to wait for user to press Enter.
+ */
+void wait_for_enter() {
+    printf("\nPress ENTER to return to the sacred menu...");
+    char buf[10];
+    if (fgets(buf, sizeof(buf), stdin) == NULL) {
+        // Handle EOF/Stream closure
+    }
+}
+
+/**
  * Initializes the system by seeding the RNG and ensuring the log directory exists.
+ * Implements security hardening for the log directory.
  */
 void init_system() {
     srand(time(NULL));
-    struct stat st = {0};
-    if (stat(LOG_DIR, &st) == -1) {
-        mkdir(LOG_DIR, 0700);
+    umask(0077);
+
+    struct stat st;
+    if (lstat(LOG_DIR, &st) == 0) {
+        if (!S_ISDIR(st.st_mode)) {
+            fprintf(stderr, "SECURITY ALERT: Log path '%s' is not a directory. Hijack attempted?\n", LOG_DIR);
+            exit(1);
+        }
+        if (chmod(LOG_DIR, 0700) != 0) {
+            perror("Failed to set log directory permissions");
+        }
+    } else {
+        if (mkdir(LOG_DIR, 0700) != 0) {
+            perror("Failed to create log directory");
+        }
     }
 }
 
@@ -88,29 +112,68 @@ void print_threat_meter(int level) {
     }
 
     int bars = (level * METER_WIDTH) / 100;
-    printf("SQUIRREL THREAT METER: %s[%s] [%.*s%.*s] %d%%%s\n",
+    printf("SQUIRREL THREAT METER: %s[%-8s] [%.*s%.*s] %3d%%%s\n",
            color, status, bars, bars_fill, METER_WIDTH - bars, bars_empty, level, RESET);
 }
 
 /**
- * Renders the GUI graph of chaos.
+ * Renders the GUI graph of chaos with accessibility legend.
  */
 void print_graph_of_chaos() {
+    static const char BARS_X[] = "XXXXXXXXXXXXXXXXXXXX";
+    static const char BARS_STAR[] = "********************";
+    static const char BARS_DOT[] = "....................";
+
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
         int val = rand() % 20;
         printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
-        }
+        if (val > 15) printf("%.*s", val, BARS_X);
+        else if (val > 8) printf("%.*s", val, BARS_STAR);
+        else printf("%.*s", val, BARS_DOT);
         printf("\n");
     }
     printf("   +-------------------- (Acorns/sec)\n");
+    printf("   Legend: %s[X] HIGH%s  %s[*] MED%s  [.] LOW\n", RED, RESET, YEL, RESET);
 }
 
 /* --- CORE ENGINE LOGIC --- */
+
+/**
+ * Performs a simulated network scan for "WiFi Acorns".
+ */
+void perform_acorn_scan() {
+    printf("\n--- INITIATING ACORN SCAN ---\n");
+    log_event("ACORN SCAN STARTED.");
+
+    for (int i = 0; i <= 100; i += 10) {
+        printf("\rScanning for bush-based spies: [%-20.*s] %d%%", (i / 5), "####################", i);
+        fflush(stdout);
+        usleep(200000);
+    }
+    printf("\nScan complete. No new WiFi acorns found... for now.\n");
+    log_event("ACORN SCAN COMPLETED. 0 THREATS FOUND.");
+    wait_for_enter();
+}
+
+/**
+ * Displays the holy scrolls of truth (logs).
+ */
+void view_holy_scrolls() {
+    printf("\n--- READING HOLY SCROLLS ---\n");
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("The scrolls are empty. The squirrels are winning.\n");
+        return;
+    }
+
+    char line[256];
+    while (fgets(line, sizeof(line), fp)) {
+        printf("%s", line);
+    }
+    fclose(fp);
+    wait_for_enter();
+}
 
 /**
  * Returns a random threat message for the paranoid user.
@@ -184,18 +247,24 @@ int authenticate_user() {
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
-        if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+        if (fgets(command, sizeof(command), stdin) == NULL) {
+            log_event("AUTHENTICATION FAILED: Input stream closed.");
+            return 0;
+        }
 
         if (strstr(command, "GLORY BE") != NULL) {
             prayer_count++;
+            printf("Prayer accepted. GLORY BE!\n");
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
+            log_event("AUTHENTICATION FAILED: Incorrect prayer provided.");
             return 0;
         }
     }
 
     printf("\nAuthentication successful. Welcome, Sentinel.\n");
+    log_event("AUTHENTICATION SUCCESSFUL. USER LOGGED IN.");
     return 1;
 }
 
@@ -209,15 +278,34 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\n--- SACRED MAIN MENU ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. PERFORM ACORN SCAN\n");
+        printf("3. VIEW HOLY SCROLLS\n");
+        printf("4. EXIT (COWARDLY)\n");
+        printf("> ");
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (fgets(command, sizeof(command), stdin) == NULL) {
+            printf("\nStream closed. Retreating to pillow fort.\n");
+            break;
+        }
+
+        // Remove newline
+        command[strcspn(command, "\n")] = 0;
+
+        if (strcmp(command, "1") == 0 || strcasecmp(command, "ENGAGE DEFENSES") == 0) {
+            engage_defenses();
+        } else if (strcmp(command, "2") == 0 || strcasecmp(command, "PERFORM ACORN SCAN") == 0) {
+            perform_acorn_scan();
+        } else if (strcmp(command, "3") == 0 || strcasecmp(command, "VIEW HOLY SCROLLS") == 0) {
+            view_holy_scrolls();
+        } else if (strcmp(command, "4") == 0 || strcasecmp(command, "EXIT") == 0) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        } else {
+            printf("UNKNOWN COMMAND. The Google Machine is laughing at your incompetence.\n");
+        }
     }
 
     return 0;
