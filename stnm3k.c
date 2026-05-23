@@ -38,9 +38,20 @@
  */
 void init_system() {
     srand(time(NULL));
-    struct stat st = {0};
-    if (stat(LOG_DIR, &st) == -1) {
-        mkdir(LOG_DIR, 0700);
+    umask(0077); // Ensure all created files/dirs are owner-only
+
+    struct stat st;
+    if (lstat(LOG_DIR, &st) == 0) {
+        if (S_ISLNK(st.st_mode)) {
+            fprintf(stderr, "SECURITY ALERT: Log directory is a symbolic link! Potential hijack detected. Aborting.\n");
+            exit(1);
+        }
+        chmod(LOG_DIR, 0700);
+    } else {
+        if (mkdir(LOG_DIR, 0700) == -1) {
+            perror("Failed to create log directory");
+            exit(1);
+        }
     }
 }
 
@@ -184,18 +195,23 @@ int authenticate_user() {
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
-        if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+        if (fgets(command, sizeof(command), stdin) == NULL) {
+            log_event("AUTHENTICATION ABORTED (EOF)");
+            return 0;
+        }
 
         if (strstr(command, "GLORY BE") != NULL) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
+            log_event("AUTHENTICATION FAILURE: Incorrect prayer");
             return 0;
         }
     }
 
     printf("\nAuthentication successful. Welcome, Sentinel.\n");
+    log_event("AUTHENTICATION SUCCESS");
     return 1;
 }
 
