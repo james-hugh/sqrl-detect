@@ -88,7 +88,7 @@ void print_threat_meter(int level) {
     }
 
     int bars = (level * METER_WIDTH) / 100;
-    printf("SQUIRREL THREAT METER: %s[%s] [%.*s%.*s] %d%%%s\n",
+    printf("SQUIRREL THREAT METER: %s[%-8s] [%.*s%.*s] %3d%%%s\n",
            color, status, bars, bars_fill, METER_WIDTH - bars, bars_empty, level, RESET);
 }
 
@@ -96,16 +96,13 @@ void print_threat_meter(int level) {
  * Renders the GUI graph of chaos.
  */
 void print_graph_of_chaos() {
+    static char buffer[21];
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
         int val = rand() % 20;
-        printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
-        }
-        printf("\n");
+        char sym = (val > 15) ? 'X' : (val > 8) ? '*' : '.';
+        memset(buffer, sym, val);
+        printf("%2d |%.*s\n", val, val, buffer);
     }
     printf("   +-------------------- (Acorns/sec)\n");
 }
@@ -172,6 +169,62 @@ void engage_defenses() {
 }
 
 /**
+ * Performs a simulated WiFi acorn scan with a progress bar.
+ */
+void perform_acorn_scan() {
+    printf("\n--- INITIATING WIFI ACORN SCAN ---\n");
+    printf("Scanning for bush-based surveillance devices...\n\n");
+
+    const char* targets[] = {
+        "Sector 7 (Garden)",
+        "Sector 3 (Mailbox)",
+        "Sector 9 (Pillow Fort Perimeter)",
+        "Sector 1 (The Great Oak)"
+    };
+
+    for (int i = 0; i < 4; i++) {
+        printf("Scanning %-30s: ", targets[i]);
+        for (int j = 0; j <= 20; j++) {
+            printf("[%3d%%] [%.*s%.*s]", j * 5, j, "####################", 20 - j, "--------------------");
+            fflush(stdout);
+            usleep(50000);
+            if (j < 20) printf("\rScanning %-30s: ", targets[i]);
+        }
+        if (rand() % 4 == 0) {
+            printf(" - %s[FOUND]%s\n", RED, RESET);
+            log_event("ACORN DETECTED during scan!");
+        } else {
+            printf(" - %s[CLEAN]%s\n", GRN, RESET);
+        }
+    }
+    printf("\nScan complete. Stay vigilant.\n");
+    printf("\nPress Enter to return to menu...");
+    char buf[10];
+    if (fgets(buf, sizeof(buf), stdin) == NULL) return;
+}
+
+/**
+ * Displays the contents of the holy scrolls (logs).
+ */
+void view_holy_scrolls() {
+    printf("\n--- REVEALING THE HOLY SCROLLS OF TRUTH ---\n");
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("The scrolls are empty or missing. The squirrels might have eaten them.\n");
+    } else {
+        char line[256];
+        while (fgets(line, sizeof(line), fp)) {
+            printf("%s", line);
+        }
+        fclose(fp);
+    }
+    printf("\n--- END OF SCROLLS ---\n");
+    printf("\nPress Enter to return to menu...");
+    char buf[10];
+    if (fgets(buf, sizeof(buf), stdin) == NULL) return;
+}
+
+/**
  * Handles user authentication via the sacred prayer.
  * @return 1 if authenticated, 0 otherwise.
  */
@@ -209,15 +262,30 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\n--- MAIN MENU ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. PERFORM ACORN SCAN\n");
+        printf("3. VIEW HOLY SCROLLS\n");
+        printf("4. EXIT (COWARDLY)\n");
+        printf("> ");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        // Strip newline
+        command[strcspn(command, "\n")] = 0;
+
+        if (strcmp(command, "1") == 0 || strcmp(command, "ENGAGE DEFENSES") == 0) {
+            engage_defenses();
+        } else if (strcmp(command, "2") == 0 || strcmp(command, "PERFORM ACORN SCAN") == 0) {
+            perform_acorn_scan();
+        } else if (strcmp(command, "3") == 0 || strcmp(command, "VIEW HOLY SCROLLS") == 0) {
+            view_holy_scrolls();
+        } else if (strcmp(command, "4") == 0 || strcmp(command, "EXIT") == 0 || strcmp(command, "EXIT (COWARDLY)") == 0) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        } else {
+            printf("UNKNOWN COMMAND. The Polish cows are confused.\n");
+        }
     }
 
     return 0;
