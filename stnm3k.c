@@ -35,12 +35,28 @@
 
 /**
  * Initializes the system by seeding the RNG and ensuring the log directory exists.
+ * Hardened with umask and directory permission checks.
  */
 void init_system() {
     srand(time(NULL));
-    struct stat st = {0};
-    if (stat(LOG_DIR, &st) == -1) {
-        mkdir(LOG_DIR, 0700);
+    umask(0077);
+
+    struct stat st;
+    if (lstat(LOG_DIR, &st) == 0) {
+        if (!S_ISDIR(st.st_mode)) {
+            fprintf(stderr, "SECURITY ALERT: %s exists but is not a directory! Possible hijack attempt.\n", LOG_DIR);
+            exit(1);
+        }
+    } else {
+        if (mkdir(LOG_DIR, 0700) != 0) {
+            perror("Failed to create secure log directory");
+            exit(1);
+        }
+    }
+
+    if (chmod(LOG_DIR, 0700) != 0) {
+        perror("Failed to set secure permissions on log directory");
+        exit(1);
     }
 }
 
@@ -111,6 +127,67 @@ void print_graph_of_chaos() {
 }
 
 /* --- CORE ENGINE LOGIC --- */
+
+/**
+ * Performs a simulated network scan for WiFi acorns.
+ */
+void perform_acorn_scan() {
+    printf("\n--- INITIATING ACORN SCAN ---\n");
+    log_event("ACORN SCAN INITIATED. SCANNING FOR BUSH-BASED SPY DEVICES.");
+
+    for (int i = 0; i <= 100; i += 5) {
+        printf("\rScanning Network: [%-20.*s] %d%%", i / 5, "####################", i);
+        fflush(stdout);
+        usleep(100000); // 100ms
+    }
+    printf("\n\nScan complete. No new acorns detected... for now.\n");
+    printf("The Polish cows seem calm.\n");
+    log_event("ACORN SCAN COMPLETED. STATUS: NOMINAL.");
+}
+
+/**
+ * Sends a paranoid message via the fungal network.
+ */
+void fungal_messaging() {
+    char message[200];
+    printf("\n--- FUNGAL NETWORK MESSAGING ---\n");
+    printf("Enter message for the pillow fort command center:\n> ");
+    if (fgets(message, sizeof(message), stdin) == NULL) return;
+
+    message[strcspn(message, "\n")] = 0; // Remove newline
+
+    printf("\nEncrypting via mycelium strands...\n");
+    usleep(500000);
+    printf("Message transmitted to pillow fort.\n");
+
+    char log_msg[256];
+    snprintf(log_msg, sizeof(log_msg), "FUNGAL MSG SENT: %s", message);
+    log_event(log_msg);
+}
+
+/**
+ * Displays the contents of the holy scrolls (logs).
+ */
+void view_holy_scrolls() {
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("\nThe holy scrolls are empty. No truth has been recorded yet.\n");
+        return;
+    }
+
+    printf("\n--- THE HOLY SCROLLS OF TRUTH ---\n");
+    char line[256];
+    while (fgets(line, sizeof(line), fp)) {
+        printf("%s", line);
+    }
+    fclose(fp);
+
+    printf("\n[Press Enter to return to the command center]");
+    char buf[10];
+    if (fgets(buf, sizeof(buf), stdin)) {
+        // Just wait for input
+    }
+}
 
 /**
  * Returns a random threat message for the paranoid user.
@@ -184,18 +261,23 @@ int authenticate_user() {
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
-        if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+        if (fgets(command, sizeof(command), stdin) == NULL) {
+            log_event("Authentication failed: Input stream closed.");
+            return 0;
+        }
 
         if (strstr(command, "GLORY BE") != NULL) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
+            log_event("Authentication failed: Incorrect prayer recited.");
             return 0;
         }
     }
 
     printf("\nAuthentication successful. Welcome, Sentinel.\n");
+    log_event("Authentication successful. Sentinel access granted.");
     return 1;
 }
 
@@ -209,15 +291,36 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\n--- STNM3K MAIN COMMAND CENTER ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. PERFORM ACORN SCAN\n");
+        printf("3. VIEW HOLY SCROLLS\n");
+        printf("4. FUNGAL NETWORK MESSAGING\n");
+        printf("5. EXIT (COWARDLY)\n");
+        printf("> ");
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (fgets(command, sizeof(command), stdin) == NULL) {
+            printf("\nInput stream closed. Retreating to pillow fort.\n");
+            break;
+        }
+
+        command[strcspn(command, "\n")] = 0; // Strip newline
+
+        if (strcmp(command, "1") == 0 || strcmp(command, "ENGAGE DEFENSES") == 0) {
+            engage_defenses();
+        } else if (strcmp(command, "2") == 0 || strcmp(command, "PERFORM ACORN SCAN") == 0) {
+            perform_acorn_scan();
+        } else if (strcmp(command, "3") == 0 || strcmp(command, "VIEW HOLY SCROLLS") == 0) {
+            view_holy_scrolls();
+        } else if (strcmp(command, "4") == 0 || strcmp(command, "FUNGAL NETWORK MESSAGING") == 0) {
+            fungal_messaging();
+        } else if (strcmp(command, "5") == 0 || strcmp(command, "EXIT") == 0 || strcmp(command, "EXIT (COWARDLY)") == 0) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        } else {
+            printf("Unknown command. The Google Machine is trying to confuse you!\n");
+        }
     }
 
     return 0;
