@@ -88,7 +88,7 @@ void print_threat_meter(int level) {
     }
 
     int bars = (level * METER_WIDTH) / 100;
-    printf("SQUIRREL THREAT METER: %s[%s] [%.*s%.*s] %d%%%s\n",
+    printf("SQUIRREL THREAT METER: %s[%-8s] [%.*s%.*s] %3d%%%s\n",
            color, status, bars, bars_fill, METER_WIDTH - bars, bars_empty, level, RESET);
 }
 
@@ -96,18 +96,29 @@ void print_threat_meter(int level) {
  * Renders the GUI graph of chaos.
  */
 void print_graph_of_chaos() {
+    static const char bars_stable[] = "....................";
+    static const char bars_volatile[] = "********************";
+    static const char bars_chaotic[] = "XXXXXXXXXXXXXXXXXXXX";
+
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
         int val = rand() % 20;
-        printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
+        const char *color = GRN;
+        const char *fill = bars_stable;
+
+        if (val > 15) {
+            color = RED;
+            fill = bars_chaotic;
+        } else if (val > 8) {
+            color = YEL;
+            fill = bars_volatile;
         }
-        printf("\n");
+
+        printf("%2d |%s%.*s%s\n", val, color, val, fill, RESET);
     }
     printf("   +-------------------- (Acorns/sec)\n");
+    printf("   (LEGEND: %s. < 9 [STABLE]%s, %s* 9-15 [VOLATILE]%s, %sX > 15 [CHAOTIC]%s)\n",
+           GRN, RESET, YEL, RESET, RED, RESET);
 }
 
 /* --- CORE ENGINE LOGIC --- */
@@ -185,8 +196,9 @@ int authenticate_user() {
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
         if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+        command[strcspn(command, "\n")] = 0;
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        if (strcmp(command, "GLORY BE") == 0) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
@@ -209,12 +221,13 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
+    printf("1. 🛡️  ENGAGE DEFENSES\n");
+    printf("2. 🏃  EXIT (COWARDLY)\n");
     printf("> ");
     if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    command[strcspn(command, "\n")] = 0;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
+    if (strcmp(command, "1") == 0 || strcmp(command, "ENGAGE DEFENSES") == 0) {
         engage_defenses();
     } else {
         printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
