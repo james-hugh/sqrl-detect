@@ -35,12 +35,26 @@
 
 /**
  * Initializes the system by seeding the RNG and ensuring the log directory exists.
+ * Implements defensive hardening to prevent symlink hijacking and insecure file creation.
  */
 void init_system() {
     srand(time(NULL));
+    umask(0077); // Ensure all created files/dirs are restricted to owner by default
+
     struct stat st = {0};
-    if (stat(LOG_DIR, &st) == -1) {
-        mkdir(LOG_DIR, 0700);
+    if (lstat(LOG_DIR, &st) == -1) {
+        if (mkdir(LOG_DIR, 0700) != 0) {
+            perror("CRITICAL: Failed to create log directory");
+            exit(1);
+        }
+    } else {
+        // Ensure log directory is actually a directory and not a symlink
+        if (!S_ISDIR(st.st_mode)) {
+            fprintf(stderr, "CRITICAL SECURITY ERROR: %s is not a directory.\n", LOG_DIR);
+            exit(1);
+        }
+        // Defense in depth: re-enforce permissions
+        chmod(LOG_DIR, 0700);
     }
 }
 
@@ -173,6 +187,7 @@ void engage_defenses() {
 
 /**
  * Handles user authentication via the sacred prayer.
+ * Uses strict string comparison and implements audit logging.
  * @return 1 if authenticated, 0 otherwise.
  */
 int authenticate_user() {
@@ -184,18 +199,25 @@ int authenticate_user() {
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
-        if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+        if (fgets(command, sizeof(command), stdin) == NULL) {
+            log_event("AUTHENTICATION FAILED: EOF REACHED");
+            return 0;
+        }
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        command[strcspn(command, "\r\n")] = 0; // Strip trailing newlines safely
+
+        if (strcmp(command, "GLORY BE") == 0) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
+            log_event("AUTHENTICATION FAILED: INCORRECT PRAYER");
             return 0;
         }
     }
 
     printf("\nAuthentication successful. Welcome, Sentinel.\n");
+    log_event("AUTHENTICATION SUCCESSFUL: Sentinel entered command center.");
     return 1;
 }
 
@@ -214,10 +236,13 @@ int main() {
     printf("> ");
     if (fgets(command, sizeof(command), stdin) == NULL) return 0;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
+    command[strcspn(command, "\r\n")] = 0; // Strip trailing newlines safely
+
+    if (strcmp(command, "ENGAGE DEFENSES") == 0 || strcmp(command, "1") == 0) {
         engage_defenses();
     } else {
         printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        log_event("USER RETREATED: Cowardice detected at main menu.");
     }
 
     return 0;
