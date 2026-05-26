@@ -88,7 +88,7 @@ void print_threat_meter(int level) {
     }
 
     int bars = (level * METER_WIDTH) / 100;
-    printf("SQUIRREL THREAT METER: %s[%s] [%.*s%.*s] %d%%%s\n",
+    printf("SQUIRREL THREAT METER: %s[%-8s] [%.*s%.*s] %3d%%%s\n",
            color, status, bars, bars_fill, METER_WIDTH - bars, bars_empty, level, RESET);
 }
 
@@ -99,15 +99,25 @@ void print_graph_of_chaos() {
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
         int val = rand() % 20;
-        printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
+        const char *color = GRN;
+        char sym = '.';
+
+        if (val > 15) {
+            color = RED;
+            sym = 'X';
+        } else if (val > 8) {
+            color = YEL;
+            sym = '*';
         }
-        printf("\n");
+
+        printf("%2d |%s", val, color);
+        for (int j = 0; j < val; j++) {
+            printf("%c", sym);
+        }
+        printf("%s\n", RESET);
     }
     printf("   +-------------------- (Acorns/sec)\n");
+    printf("Legend: %s. Low%s  %s* Med%s  %sX High%s\n", GRN, RESET, YEL, RESET, RED, RESET);
 }
 
 /* --- CORE ENGINE LOGIC --- */
@@ -188,6 +198,7 @@ int authenticate_user() {
 
         if (strstr(command, "GLORY BE") != NULL) {
             prayer_count++;
+            printf("Prayer accepted! The cows are pleased.\n");
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
@@ -202,6 +213,9 @@ int authenticate_user() {
 /* --- MAIN ENTRY POINT --- */
 
 int main() {
+    // Clear screen for a clean start
+    printf("\033[H\033[J");
+
     init_system();
 
     if (!authenticate_user()) {
