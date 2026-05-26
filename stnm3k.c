@@ -184,18 +184,27 @@ int authenticate_user() {
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
-        if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+        if (fgets(command, sizeof(command), stdin) == NULL) {
+            log_event("AUTHENTICATION FAILED: Input stream closed.");
+            return 0;
+        }
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        // Remove trailing newline
+        command[strcspn(command, "\n")] = 0;
+
+        // Strict comparison to prevent fuzzy matching bypass
+        if (strcmp(command, "GLORY BE") == 0) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
+            log_event("AUTHENTICATION FAILED: Incorrect prayer submitted.");
             return 0;
         }
     }
 
     printf("\nAuthentication successful. Welcome, Sentinel.\n");
+    log_event("AUTHENTICATION SUCCESSFUL: Sentinel access granted.");
     return 1;
 }
 
