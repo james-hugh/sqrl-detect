@@ -42,6 +42,10 @@ void init_system() {
     if (stat(LOG_DIR, &st) == -1) {
         mkdir(LOG_DIR, 0700);
     }
+    // Ensure the log file has secure permissions if it exists
+    if (access(LOG_FILE, F_OK) == 0) {
+        chmod(LOG_FILE, 0600);
+    }
 }
 
 /**
@@ -186,16 +190,22 @@ int authenticate_user() {
         printf("(%d/3) > ", prayer_count + 1);
         if (fgets(command, sizeof(command), stdin) == NULL) return 0;
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        // Strip trailing newline characters
+        command[strcspn(command, "\r\n")] = 0;
+
+        // Use strict comparison to prevent fuzzy matching bypass
+        if (strcmp(command, "GLORY BE") == 0) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
+            log_event("AUTH FAILURE: Incorrect prayer");
             return 0;
         }
     }
 
     printf("\nAuthentication successful. Welcome, Sentinel.\n");
+    log_event("AUTH SUCCESS: Sentinel access granted");
     return 1;
 }
 
