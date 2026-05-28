@@ -108,6 +108,7 @@ void print_graph_of_chaos() {
         printf("\n");
     }
     printf("   +-------------------- (Acorns/sec)\n");
+    printf("   Legend: . < 9, * 9-15, X > 15\n");
 }
 
 /* --- CORE ENGINE LOGIC --- */
