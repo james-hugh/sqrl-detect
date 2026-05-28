@@ -14,6 +14,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <fcntl.h>
 
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -24,6 +25,13 @@
 #define LOG_DIR "logs"
 #define LOG_FILE "logs/holy_scrolls.txt"
 #define METER_WIDTH 20
+#define PRAYER_PHRASE "GLORY BE"
+#define PRAYER_REQUIRED 3
+#define THREAT_MAX_CHANGE 15
+
+/* --- FUNCTION PROTOTYPES --- */
+void log_event(const char *event);
+int get_input(char *buf, size_t size);
 
 /* ANSI Colors */
 #define RED "\x1B[31m"
@@ -34,6 +42,20 @@
 /* --- CORE SYSTEM UTILITIES --- */
 
 /**
+ * Securely reads input from stdin, handling EOF and stripping trailing newline.
+ * @param buf Buffer to store input.
+ * @param size Size of the buffer.
+ * @return 1 on success, 0 on EOF/error.
+ */
+int get_input(char *buf, size_t size) {
+    if (fgets(buf, size, stdin) == NULL) {
+        return 0;
+    }
+    buf[strcspn(buf, "\r\n")] = '\0';
+    return 1;
+}
+
+/**
  * Initializes the system by seeding the RNG and ensuring the log directory exists.
  */
 void init_system() {
@@ -41,6 +63,12 @@ void init_system() {
     struct stat st = {0};
     if (stat(LOG_DIR, &st) == -1) {
         mkdir(LOG_DIR, 0700);
+    }
+    // Ensure the holy scrolls exist and have restricted permissions
+    int fd = open(LOG_FILE, O_CREAT | O_WRONLY, 0600);
+    if (fd != -1) {
+        close(fd);
+        chmod(LOG_FILE, 0600);
     }
 }
 
@@ -180,22 +208,28 @@ int authenticate_user() {
     int prayer_count = 0;
 
     printf("🖥️  STNM3K v%s INITIALIZED\n", VERSION);
-    printf("Recite \"GLORY BE\" three times to proceed.\n");
+    printf("Recite \"%s\" %d times to proceed.\n", PRAYER_PHRASE, PRAYER_REQUIRED);
 
-    while (prayer_count < 3) {
-        printf("(%d/3) > ", prayer_count + 1);
-        if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (prayer_count < PRAYER_REQUIRED) {
+        printf("(%d/%d) > ", prayer_count + 1, PRAYER_REQUIRED);
+        if (!get_input(command, sizeof(command))) {
+            log_event("AUTHENTICATION FAILED: EOF reached.");
+            return 0;
+        }
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        if (strcmp(command, PRAYER_PHRASE) == 0) {
             prayer_count++;
+            printf("Prayer accepted!\n");
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
+            log_event("AUTHENTICATION FAILED: Incorrect prayer phrase.");
             return 0;
         }
     }
 
     printf("\nAuthentication successful. Welcome, Sentinel.\n");
+    log_event("AUTHENTICATION SUCCESSFUL.");
     return 1;
 }
 
@@ -212,12 +246,13 @@ int main() {
     printf("1. ENGAGE DEFENSES\n");
     printf("2. EXIT (COWARDLY)\n");
     printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    if (!get_input(command, sizeof(command))) return 0;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
+    if (strcmp(command, "ENGAGE DEFENSES") == 0 || strcmp(command, "1") == 0) {
         engage_defenses();
     } else {
         printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        log_event("USER RETREATED COWARDLY.");
     }
 
     return 0;
