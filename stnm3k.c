@@ -14,6 +14,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <fcntl.h>
 
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -40,7 +41,22 @@ void init_system() {
     srand(time(NULL));
     struct stat st = {0};
     if (stat(LOG_DIR, &st) == -1) {
-        mkdir(LOG_DIR, 0700);
+        if (mkdir(LOG_DIR, 0700) == -1) {
+            perror("Failed to create log directory");
+        }
+    } else {
+        if (chmod(LOG_DIR, 0700) == -1) {
+            perror("Failed to set log directory permissions");
+        }
+    }
+
+    // Pre-create log file with secure permissions if it doesn't exist
+    int fd = open(LOG_FILE, O_WRONLY | O_CREAT, 0600);
+    if (fd != -1) {
+        close(fd);
+    }
+    if (chmod(LOG_FILE, 0600) == -1) {
+        perror("Failed to set log file permissions");
     }
 }
 
@@ -49,14 +65,23 @@ void init_system() {
  * @param event The event message to log.
  */
 void log_event(const char *event) {
-    FILE *fp = fopen(LOG_FILE, "a");
-    if (fp == NULL) {
+    // Open with O_CREAT and 0600 to ensure secure permissions if created here
+    int fd = open(LOG_FILE, O_WRONLY | O_APPEND | O_CREAT, 0600);
+    if (fd == -1) {
         perror("Failed to open holy scrolls for writing");
         return;
     }
 
+    FILE *fp = fdopen(fd, "a");
+    if (fp == NULL) {
+        perror("Failed to associate stream with holy scrolls");
+        close(fd);
+        return;
+    }
+
     time_t now = time(NULL);
-    char *timestamp = ctime(&now);
+    char time_buf[26];
+    char *timestamp = ctime_r(&now, time_buf);
     if (timestamp) {
         timestamp[strlen(timestamp) - 1] = '\0'; // Remove trailing newline
     } else {
