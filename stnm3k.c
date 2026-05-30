@@ -14,6 +14,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <fcntl.h>
 
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -108,6 +109,7 @@ void print_graph_of_chaos() {
         printf("\n");
     }
     printf("   +-------------------- (Acorns/sec)\n");
+    printf("   LEGEND: . (Low)  * (Medium)  X (High)\n");
 }
 
 /* --- CORE ENGINE LOGIC --- */
@@ -137,8 +139,18 @@ void engage_defenses() {
     printf("GLORY BE! GLORY BE! GLORY BE!\n");
     log_event("DEFENSES ENGAGED. SHARPENING ACORNS.");
 
+    // Set stdin to non-blocking
+    int flags = fcntl(0, F_GETFL, 0);
+    fcntl(0, F_SETFL, flags | O_NONBLOCK);
+
     int threat_level = 10;
+    char buf[10];
     while (1) {
+        // Check for user input to exit
+        if (read(0, buf, sizeof(buf)) > 0) {
+            break;
+        }
+
         // Clear screen (works on most terminals)
         printf("\033[H\033[J");
 
@@ -165,10 +177,14 @@ void engage_defenses() {
             printf("Fungal Network Messaging: ENCRYPTED ALERT SENT TO PILLOW FORT.\n");
         }
 
-        printf("\nMonitoring... (Ctrl+C to retreat to your pillow fort)\n");
+        printf("\nMonitoring... (Press Enter to retreat to your pillow fort)\n");
         fflush(stdout);
         sleep(1);
     }
+
+    // Restore original flags
+    fcntl(0, F_SETFL, flags);
+    printf("\033[H\033[J"); // Clear screen on exit
 }
 
 /**
@@ -188,6 +204,7 @@ int authenticate_user() {
 
         if (strstr(command, "GLORY BE") != NULL) {
             prayer_count++;
+            printf("Prayer accepted!\n");
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
