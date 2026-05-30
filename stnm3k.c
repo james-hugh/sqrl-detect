@@ -18,6 +18,18 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 
+/* --- FUNCTION PROTOTYPES --- */
+void init_system();
+void log_event(const char *event);
+void get_input(char *buffer, size_t size);
+void print_threat_meter(int level);
+void print_graph_of_chaos();
+const char* get_random_threat();
+const char* get_cow_mood();
+void engage_defenses();
+void view_logs();
+int authenticate_user();
+
 /* --- CONFIGURATION MACROS --- */
 #define VERSION "0.69"
 #define PLATFORM "WINDOWS ME (GLORY BE)"
@@ -41,6 +53,55 @@ void init_system() {
     struct stat st = {0};
     if (stat(LOG_DIR, &st) == -1) {
         mkdir(LOG_DIR, 0700);
+    }
+}
+
+/**
+ * Returns a random mood for the Polish cows.
+ */
+const char* get_cow_mood() {
+    const char* moods[] = {
+        "COCAINE-FUELED",
+        "SUSPICIOUS",
+        "VIGILANT",
+        "CAFFEINATED",
+        "AGITATED",
+        "PARANOID",
+        "READY FOR WAR"
+    };
+    return moods[rand() % 7];
+}
+
+/**
+ * Reads and displays the holy scrolls.
+ */
+void view_logs() {
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("The holy scrolls are empty or missing. Perhaps the squirrels ate them.\n");
+        return;
+    }
+
+    printf("\n--- THE HOLY SCROLLS OF TRUTH ---\n");
+    char line[256];
+    while (fgets(line, sizeof(line), fp)) {
+        printf("%s", line);
+    }
+    fclose(fp);
+    printf("----------------------------------\n");
+    printf("Press Enter to return to the main menu...");
+    char buf[10];
+    get_input(buf, sizeof(buf));
+}
+
+/**
+ * Safely gets input from the user and strips trailing newlines.
+ * @param buffer The buffer to store input.
+ * @param size The size of the buffer.
+ */
+void get_input(char *buffer, size_t size) {
+    if (fgets(buffer, size, stdin) != NULL) {
+        buffer[strcspn(buffer, "\n")] = 0;
     }
 }
 
@@ -138,6 +199,7 @@ void engage_defenses() {
     log_event("DEFENSES ENGAGED. SHARPENING ACORNS.");
 
     int threat_level = 10;
+    int acorn_count = 0;
     while (1) {
         // Clear screen (works on most terminals)
         printf("\033[H\033[J");
@@ -163,8 +225,11 @@ void engage_defenses() {
             printf("ALERT: %s\n", threat);
             log_event(threat);
             printf("Fungal Network Messaging: ENCRYPTED ALERT SENT TO PILLOW FORT.\n");
+            acorn_count++;
         }
 
+        printf("\nACORNS INTERCEPTED: %d\n", acorn_count);
+        printf("COW MOOD: %s\n", get_cow_mood());
         printf("\nMonitoring... (Ctrl+C to retreat to your pillow fort)\n");
         fflush(stdout);
         sleep(1);
@@ -184,9 +249,9 @@ int authenticate_user() {
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
-        if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+        get_input(command, sizeof(command));
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        if (strcmp(command, "GLORY BE") == 0) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
@@ -209,15 +274,24 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\n--- MAIN MENU ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. EXIT (COWARDLY)\n");
+        printf("3. VIEW HOLY SCROLLS (LOGS)\n");
+        printf("> ");
+        get_input(command, sizeof(command));
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (strcmp(command, "1") == 0 || strcmp(command, "ENGAGE DEFENSES") == 0) {
+            engage_defenses();
+        } else if (strcmp(command, "2") == 0 || strcmp(command, "EXIT") == 0) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        } else if (strcmp(command, "3") == 0 || strcmp(command, "VIEW HOLY SCROLLS") == 0) {
+            view_logs();
+        } else {
+            printf("The Polish cows do not recognize your command.\n");
+        }
     }
 
     return 0;
