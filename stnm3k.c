@@ -96,16 +96,18 @@ void print_threat_meter(int level) {
  * Renders the GUI graph of chaos.
  */
 void print_graph_of_chaos() {
+    static const char symbols[] = "XXXXXXXXXXXXXXXXXXXX";
+    static const char stars[]   = "********************";
+    static const char dots[]    = "....................";
+
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
         int val = rand() % 20;
-        printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
-        }
-        printf("\n");
+        const char *sym = dots;
+        if (val > 15) sym = symbols;
+        else if (val > 8) sym = stars;
+
+        printf("%2d |%.*s\n", val, val, sym);
     }
     printf("   +-------------------- (Acorns/sec)\n");
 }
@@ -116,7 +118,7 @@ void print_graph_of_chaos() {
  * Returns a random threat message for the paranoid user.
  */
 const char* get_random_threat() {
-    const char* threats[] = {
+    static const char* const threats[] = {
         "WiFi Acorn detected in sector 7!",
         "Bush-based spy spotted near router!",
         "Talibani rodent infiltrating sacred machine!",
@@ -140,10 +142,9 @@ void engage_defenses() {
     int threat_level = 10;
     while (1) {
         // Clear screen (works on most terminals)
-        printf("\033[H\033[J");
-
-        printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
-        printf("PLATFORM: %s\n\n", PLATFORM);
+        printf("\033[H\033[J"
+               "🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n"
+               "PLATFORM: %s\n\n", VERSION, PLATFORM);
 
         int change = (rand() % 31) - 15; // -15 to +15
         threat_level += change;
@@ -179,8 +180,8 @@ int authenticate_user() {
     char command[100];
     int prayer_count = 0;
 
-    printf("🖥️  STNM3K v%s INITIALIZED\n", VERSION);
-    printf("Recite \"GLORY BE\" three times to proceed.\n");
+    printf("🖥️  STNM3K v%s INITIALIZED\n"
+           "Recite \"GLORY BE\" three times to proceed.\n", VERSION);
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
