@@ -34,6 +34,20 @@
 /* --- CORE SYSTEM UTILITIES --- */
 
 /**
+ * Reads a line of input from stdin, stripping the trailing newline.
+ * @param buf The buffer to store the input.
+ * @param size The size of the buffer.
+ * @return 1 on success, 0 on EOF or error.
+ */
+int get_input(char *buf, size_t size) {
+    if (fgets(buf, size, stdin) == NULL) {
+        return 0;
+    }
+    buf[strcspn(buf, "\n")] = '\0';
+    return 1;
+}
+
+/**
  * Initializes the system by seeding the RNG and ensuring the log directory exists.
  */
 void init_system() {
@@ -65,6 +79,28 @@ void log_event(const char *event) {
 
     fprintf(fp, "[%s] COCAINE-COW-LOG: %s\n", timestamp, event);
     fclose(fp);
+}
+
+/**
+ * Displays the contents of the holy scrolls (logs).
+ */
+void view_logs() {
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("\nThe holy scrolls are empty or missing. No threats detected yet.\n");
+        return;
+    }
+
+    printf("\n--- READING THE HOLY SCROLLS OF TRUTH ---\n");
+    char line[256];
+    while (fgets(line, sizeof(line), fp)) {
+        printf("%s", line);
+    }
+    fclose(fp);
+
+    printf("\nPress ENTER to return to the command center...");
+    fflush(stdout);
+    getchar();
 }
 
 /* --- VISUALIZATION ENGINE --- */
@@ -138,6 +174,9 @@ void engage_defenses() {
     log_event("DEFENSES ENGAGED. SHARPENING ACORNS.");
 
     int threat_level = 10;
+    int acorns_intercepted = 0;
+    const char* cow_moods[] = {"Aggressive", "Paranoid", "Caffeinated", "Vigilant", "Hyper-focused"};
+
     while (1) {
         // Clear screen (works on most terminals)
         printf("\033[H\033[J");
@@ -149,6 +188,13 @@ void engage_defenses() {
         threat_level += change;
         if (threat_level < 0) threat_level = 0;
         if (threat_level > 100) threat_level = 100;
+
+        if (threat_level > 50) {
+            acorns_intercepted += (rand() % 5);
+        }
+
+        printf("ACORNS INTERCEPTED: %d\n", acorns_intercepted);
+        printf("COW MOOD: %s\n\n", cow_moods[rand() % 5]);
 
         print_threat_meter(threat_level);
         printf("\n");
@@ -184,9 +230,9 @@ int authenticate_user() {
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
-        if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+        if (!get_input(command, sizeof(command))) return 0;
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        if (strcmp(command, "GLORY BE") == 0) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
@@ -209,15 +255,27 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    int running = 1;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+    while (running) {
+        printf("\n--- MAIN MENU ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. VIEW HOLY SCROLLS (LOGS)\n");
+        printf("3. EXIT (COWARDLY)\n");
+        printf("> ");
+
+        if (!get_input(command, sizeof(command))) break;
+
+        if (strcmp(command, "1") == 0 || strcmp(command, "ENGAGE DEFENSES") == 0) {
+            engage_defenses();
+        } else if (strcmp(command, "2") == 0 || strcmp(command, "VIEW HOLY SCROLLS (LOGS)") == 0 || strcmp(command, "VIEW HOLY SCROLLS") == 0) {
+            view_logs();
+        } else if (strcmp(command, "3") == 0 || strcmp(command, "EXIT (COWARDLY)") == 0 || strcmp(command, "EXIT") == 0) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            running = 0;
+        } else {
+            printf("The Polish cows don't understand that command. Try again, Sentinel.\n");
+        }
     }
 
     return 0;
