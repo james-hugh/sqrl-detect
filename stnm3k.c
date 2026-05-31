@@ -14,12 +14,15 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <fcntl.h>
 
 #include <sys/stat.h>
 #include <sys/types.h>
 
 /* --- CONFIGURATION MACROS --- */
 #define VERSION "0.69"
+#define PRAYER_PHRASE "GLORY BE"
+#define PRAYER_REQUIRED 3
 #define PLATFORM "WINDOWS ME (GLORY BE)"
 #define LOG_DIR "logs"
 #define LOG_FILE "logs/holy_scrolls.txt"
@@ -30,6 +33,10 @@
 #define GRN "\x1B[32m"
 #define YEL "\x1B[33m"
 #define RESET "\x1B[0m"
+
+/* --- PROTOTYPES --- */
+void log_event(const char *event);
+int get_input(char *buf, size_t size);
 
 /* --- CORE SYSTEM UTILITIES --- */
 
@@ -45,18 +52,26 @@ void init_system() {
 }
 
 /**
- * Logs a message to the holy scrolls of truth.
+ * Logs a message to the holy scrolls of truth with restricted permissions.
  * @param event The event message to log.
  */
 void log_event(const char *event) {
-    FILE *fp = fopen(LOG_FILE, "a");
-    if (fp == NULL) {
+    int fd = open(LOG_FILE, O_CREAT | O_WRONLY | O_APPEND, 0600);
+    if (fd == -1) {
         perror("Failed to open holy scrolls for writing");
         return;
     }
 
+    FILE *fp = fdopen(fd, "a");
+    if (fp == NULL) {
+        perror("Failed to bind stream to holy scrolls");
+        close(fd);
+        return;
+    }
+
     time_t now = time(NULL);
-    char *timestamp = ctime(&now);
+    char buf[26];
+    char *timestamp = ctime_r(&now, buf);
     if (timestamp) {
         timestamp[strlen(timestamp) - 1] = '\0'; // Remove trailing newline
     } else {
@@ -65,6 +80,18 @@ void log_event(const char *event) {
 
     fprintf(fp, "[%s] COCAINE-COW-LOG: %s\n", timestamp, event);
     fclose(fp);
+}
+
+/**
+ * Standardized input helper to read stdin and strip trailing newline.
+ * @return 1 on success, 0 on EOF or error.
+ */
+int get_input(char *buf, size_t size) {
+    if (fgets(buf, size, stdin) == NULL) {
+        return 0;
+    }
+    buf[strcspn(buf, "\r\n")] = 0;
+    return 1;
 }
 
 /* --- VISUALIZATION ENGINE --- */
@@ -180,14 +207,18 @@ int authenticate_user() {
     int prayer_count = 0;
 
     printf("🖥️  STNM3K v%s INITIALIZED\n", VERSION);
-    printf("Recite \"GLORY BE\" three times to proceed.\n");
+    printf("Recite \"%s\" %d times to proceed.\n", PRAYER_PHRASE, PRAYER_REQUIRED);
 
-    while (prayer_count < 3) {
-        printf("(%d/3) > ", prayer_count + 1);
-        if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (prayer_count < PRAYER_REQUIRED) {
+        printf("(%d/%d) > ", prayer_count + 1, PRAYER_REQUIRED);
+        if (!get_input(command, sizeof(command))) {
+            log_event("AUTHENTICATION FAILED: EOF REACHED");
+            return 0;
+        }
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        if (strcmp(command, PRAYER_PHRASE) == 0) {
             prayer_count++;
+            printf("Prayer accepted!\n");
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
@@ -212,9 +243,9 @@ int main() {
     printf("1. ENGAGE DEFENSES\n");
     printf("2. EXIT (COWARDLY)\n");
     printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    if (!get_input(command, sizeof(command))) return 0;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
+    if (strcmp(command, "ENGAGE DEFENSES") == 0 || strcmp(command, "1") == 0) {
         engage_defenses();
     } else {
         printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
