@@ -14,9 +14,20 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <fcntl.h>
 
 #include <sys/stat.h>
 #include <sys/types.h>
+
+/* --- FUNCTION PROTOTYPES --- */
+void init_system();
+void log_event(const char *event);
+void print_threat_meter(int level);
+void print_graph_of_chaos();
+const char* get_random_threat();
+void engage_defenses();
+int authenticate_user();
+int get_input(char *buf, size_t size);
 
 /* --- CONFIGURATION MACROS --- */
 #define VERSION "0.69"
@@ -41,6 +52,8 @@ void init_system() {
     struct stat st = {0};
     if (stat(LOG_DIR, &st) == -1) {
         mkdir(LOG_DIR, 0700);
+    } else {
+        chmod(LOG_DIR, 0700);
     }
 }
 
@@ -49,14 +62,23 @@ void init_system() {
  * @param event The event message to log.
  */
 void log_event(const char *event) {
-    FILE *fp = fopen(LOG_FILE, "a");
-    if (fp == NULL) {
+    // Securely open the log file with restricted permissions (0600)
+    int fd = open(LOG_FILE, O_WRONLY | O_APPEND | O_CREAT, 0600);
+    if (fd == -1) {
         perror("Failed to open holy scrolls for writing");
         return;
     }
 
+    FILE *fp = fdopen(fd, "a");
+    if (fp == NULL) {
+        perror("Failed to associate stream with holy scrolls");
+        close(fd);
+        return;
+    }
+
     time_t now = time(NULL);
-    char *timestamp = ctime(&now);
+    char time_buf[26];
+    char *timestamp = ctime_r(&now, time_buf);
     if (timestamp) {
         timestamp[strlen(timestamp) - 1] = '\0'; // Remove trailing newline
     } else {
@@ -64,7 +86,7 @@ void log_event(const char *event) {
     }
 
     fprintf(fp, "[%s] COCAINE-COW-LOG: %s\n", timestamp, event);
-    fclose(fp);
+    fclose(fp); // Also closes fd
 }
 
 /* --- VISUALIZATION ENGINE --- */
@@ -172,6 +194,16 @@ void engage_defenses() {
 }
 
 /**
+ * Standardized input helper to strip newlines and handle EOF.
+ * @return 1 on success, 0 on failure/EOF.
+ */
+int get_input(char *buf, size_t size) {
+    if (fgets(buf, size, stdin) == NULL) return 0;
+    buf[strcspn(buf, "\r\n")] = 0;
+    return 1;
+}
+
+/**
  * Handles user authentication via the sacred prayer.
  * @return 1 if authenticated, 0 otherwise.
  */
@@ -184,9 +216,10 @@ int authenticate_user() {
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
-        if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+        if (!get_input(command, sizeof(command))) return 0;
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        // Use strcmp for strict authentication
+        if (strcmp(command, "GLORY BE") == 0) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
@@ -212,9 +245,10 @@ int main() {
     printf("1. ENGAGE DEFENSES\n");
     printf("2. EXIT (COWARDLY)\n");
     printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    if (!get_input(command, sizeof(command))) return 0;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
+    // Use strict comparison for menu selection
+    if (strcmp(command, "ENGAGE DEFENSES") == 0 || strcmp(command, "1") == 0) {
         engage_defenses();
     } else {
         printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
