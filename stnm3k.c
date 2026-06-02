@@ -96,16 +96,19 @@ void print_threat_meter(int level) {
  * Renders the GUI graph of chaos.
  */
 void print_graph_of_chaos() {
+    // Optimization: Consolidate printf calls using a static symbol buffer to reduce syscall overhead
+    static const char symbols[] = "XXXXXXXXXXXXXXXXXXXX********************....................";
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
         int val = rand() % 20;
-        printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
+        const char *s = &symbols[40]; // Default to dots
+        if (val > 15) {
+            s = &symbols[0]; // Exes
+        } else if (val > 8) {
+            s = &symbols[20]; // Stars
         }
-        printf("\n");
+
+        printf("%2d |%.*s\n", val, val, s);
     }
     printf("   +-------------------- (Acorns/sec)\n");
 }
@@ -116,7 +119,8 @@ void print_graph_of_chaos() {
  * Returns a random threat message for the paranoid user.
  */
 const char* get_random_threat() {
-    const char* threats[] = {
+    // Optimization: Use static array to avoid re-allocation and re-initialization on every call
+    static const char* threats[] = {
         "WiFi Acorn detected in sector 7!",
         "Bush-based spy spotted near router!",
         "Talibani rodent infiltrating sacred machine!",
