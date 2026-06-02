@@ -138,6 +138,9 @@ void engage_defenses() {
     log_event("DEFENSES ENGAGED. SHARPENING ACORNS.");
 
     int threat_level = 10;
+    int acorns_intercepted = 0;
+    const char* cow_moods[] = {"PARANOID", "CAFFEINATED", "VIGILANT", "COCAINE-FUELED", "SUSPICIOUS"};
+
     while (1) {
         // Clear screen (works on most terminals)
         printf("\033[H\033[J");
@@ -152,6 +155,14 @@ void engage_defenses() {
 
         print_threat_meter(threat_level);
         printf("\n");
+
+        acorns_intercepted += rand() % 5;
+        const char* current_mood = cow_moods[rand() % 5];
+        const char* mood_color = (threat_level > 70) ? RED : GRN;
+
+        printf("ACORNS INTERCEPTED: %d\n", acorns_intercepted);
+        printf("COW MOOD: %s%s%s\n\n", mood_color, current_mood, RESET);
+
         print_graph_of_chaos();
 
         if (threat_level > 70) {
@@ -172,6 +183,41 @@ void engage_defenses() {
 }
 
 /**
+ * Displays the contents of the holy scrolls.
+ */
+void view_logs() {
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("\nThe holy scrolls are empty or missing. The squirrels might have eaten them.\n");
+    } else {
+        printf("\n--- HOLY SCROLLS OF TRUTH ---\n");
+        char line[256];
+        while (fgets(line, sizeof(line), fp)) {
+            printf("%s", line);
+        }
+        fclose(fp);
+        printf("--- END OF SCROLLS ---\n");
+    }
+    printf("\nPress ENTER to return to base.");
+    char buffer[10];
+    fgets(buffer, sizeof(buffer), stdin);
+}
+
+/**
+ * Cleanses the holy scrolls of truth.
+ */
+void cleanse_logs() {
+    FILE *fp = fopen(LOG_FILE, "w");
+    if (fp == NULL) {
+        perror("Failed to cleanse holy scrolls");
+        return;
+    }
+    fclose(fp);
+    printf("\nHoly scrolls cleansed. The cows are at peace.\n");
+    log_event("HOLY SCROLLS CLEANSED BY SENTINEL.");
+}
+
+/**
  * Handles user authentication via the sacred prayer.
  * @return 1 if authenticated, 0 otherwise.
  */
@@ -188,6 +234,7 @@ int authenticate_user() {
 
         if (strstr(command, "GLORY BE") != NULL) {
             prayer_count++;
+            printf("Prayer accepted!\n");
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
@@ -209,15 +256,27 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\n--- MAIN MENU ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. VIEW HOLY SCROLLS (LOGS)\n");
+        printf("3. CLEANSE HOLY SCROLLS\n");
+        printf("4. EXIT (COWARDLY)\n");
+        printf("> ");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (strstr(command, "1") != NULL || strstr(command, "ENGAGE DEFENSES") != NULL) {
+            engage_defenses();
+        } else if (strstr(command, "2") != NULL || strstr(command, "VIEW HOLY SCROLLS") != NULL) {
+            view_logs();
+        } else if (strstr(command, "3") != NULL || strstr(command, "CLEANSE HOLY SCROLLS") != NULL) {
+            cleanse_logs();
+        } else if (strstr(command, "4") != NULL || strstr(command, "EXIT") != NULL) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        } else {
+            printf("The Google Machine is confused by your input. Try again.\n");
+        }
     }
 
     return 0;
