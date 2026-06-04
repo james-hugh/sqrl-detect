@@ -14,6 +14,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <fcntl.h>
 
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -49,9 +50,17 @@ void init_system() {
  * @param event The event message to log.
  */
 void log_event(const char *event) {
-    FILE *fp = fopen(LOG_FILE, "a");
-    if (fp == NULL) {
+    // Use open with restrictive permissions (0600) for security.
+    int fd = open(LOG_FILE, O_WRONLY | O_APPEND | O_CREAT, 0600);
+    if (fd == -1) {
         perror("Failed to open holy scrolls for writing");
+        return;
+    }
+
+    FILE *fp = fdopen(fd, "a");
+    if (fp == NULL) {
+        perror("Failed to fdopen holy scrolls");
+        close(fd);
         return;
     }
 
