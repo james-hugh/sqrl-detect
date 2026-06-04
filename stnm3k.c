@@ -96,18 +96,29 @@ void print_threat_meter(int level) {
  * Renders the GUI graph of chaos.
  */
 void print_graph_of_chaos() {
+    static const char sym_stable[] = "....................";
+    static const char sym_volatile[] = "********************";
+    static const char sym_chaos[] = "XXXXXXXXXXXXXXXXXXXX";
+
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
         int val = rand() % 20;
-        printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
+        const char *color = GRN;
+        const char *syms = sym_stable;
+
+        if (val > 15) {
+            color = RED;
+            syms = sym_chaos;
+        } else if (val > 8) {
+            color = YEL;
+            syms = sym_volatile;
         }
-        printf("\n");
+
+        printf("%2d |%s%.*s%s\n", val, color, val, syms, RESET);
     }
     printf("   +-------------------- (Acorns/sec)\n");
+    printf("Legend: %s. Stable%s | %s* Volatile%s | %sX CHAOS%s\n",
+           GRN, RESET, YEL, RESET, RED, RESET);
 }
 
 /* --- CORE ENGINE LOGIC --- */
