@@ -14,6 +14,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <fcntl.h>
 
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -49,9 +50,16 @@ void init_system() {
  * @param event The event message to log.
  */
 void log_event(const char *event) {
-    FILE *fp = fopen(LOG_FILE, "a");
-    if (fp == NULL) {
+    int fd = open(LOG_FILE, O_WRONLY | O_APPEND | O_CREAT, 0600);
+    if (fd == -1) {
         perror("Failed to open holy scrolls for writing");
+        return;
+    }
+
+    FILE *fp = fdopen(fd, "a");
+    if (fp == NULL) {
+        perror("Failed to fdopen holy scrolls");
+        close(fd);
         return;
     }
 
@@ -93,30 +101,38 @@ void print_threat_meter(int level) {
 }
 
 /**
- * Renders the GUI graph of chaos.
+ * Renders the GUI graph of chaos with a volatility legend.
  */
 void print_graph_of_chaos() {
+    static const char dots[] = "....................";
+    static const char stars[] = "********************";
+    static const char crosses[] = "XXXXXXXXXXXXXXXXXXXX";
+
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
         int val = rand() % 20;
         printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
+        if (val > 15) {
+            printf("%.*s", val, crosses);
+        } else if (val > 8) {
+            printf("%.*s", val, stars);
+        } else {
+            printf("%.*s", val, dots);
         }
         printf("\n");
     }
     printf("   +-------------------- (Acorns/sec)\n");
+    printf("   (Legend: . Stable/Green, * Volatile/Yellow, X CHAOS/Red)\n");
 }
 
 /* --- CORE ENGINE LOGIC --- */
 
 /**
  * Returns a random threat message for the paranoid user.
+ * @return A constant string containing a random threat message.
  */
 const char* get_random_threat() {
-    const char* threats[] = {
+    static const char* const threats[] = {
         "WiFi Acorn detected in sector 7!",
         "Bush-based spy spotted near router!",
         "Talibani rodent infiltrating sacred machine!",
@@ -131,6 +147,7 @@ const char* get_random_threat() {
 
 /**
  * Enters the main monitoring loop.
+ * Monitors threat levels and generates random security alerts.
  */
 void engage_defenses() {
     printf("\n--- ENGAGING DEFENSES ---\n");
@@ -201,6 +218,11 @@ int authenticate_user() {
 
 /* --- MAIN ENTRY POINT --- */
 
+/**
+ * Main entry point for STNM3K.
+ * Handles authentication and the main menu loop.
+ * @return 0 on successful exit, 1 on authentication failure.
+ */
 int main() {
     init_system();
 
@@ -209,15 +231,30 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    int running = 1;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+    while (running) {
+        printf("\n--- MAIN MENU ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. EXIT (COWARDLY)\n");
+        printf("> ");
+
+        if (fgets(command, sizeof(command), stdin) == NULL) {
+            break;
+        }
+
+        switch (command[0]) {
+            case '1':
+                engage_defenses();
+                break;
+            case '2':
+                printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+                running = 0;
+                break;
+            default:
+                printf("Unknown command. The Polish cows are confused.\n");
+                break;
+        }
     }
 
     return 0;
