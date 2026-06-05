@@ -31,6 +31,10 @@
 #define YEL "\x1B[33m"
 #define RESET "\x1B[0m"
 
+/* --- GLOBAL CONFIGURATION --- */
+int cocaine_mode = 0;
+int paranoid_mode = 0;
+
 /* --- CORE SYSTEM UTILITIES --- */
 
 /**
@@ -130,6 +134,53 @@ const char* get_random_threat() {
 }
 
 /**
+ * Displays the contents of the holy scrolls.
+ */
+void show_logs() {
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("\nTHE HOLY SCROLLS ARE MISSING OR EMPTY.\n");
+    } else {
+        printf("\n--- READING THE HOLY SCROLLS ---\n");
+        char line[256];
+        while (fgets(line, sizeof(line), fp)) {
+            printf("%s", line);
+        }
+        fclose(fp);
+    }
+    printf("\nPress ENTER to return to your pillow fort...");
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+
+/**
+ * Toggles system configuration options.
+ */
+void configure_system() {
+    char command[100];
+    while (1) {
+        printf("\033[H\033[J");
+        printf("--- SYSTEM CONFIGURATION ---\n");
+        printf("1. Cocaine-Enhanced Cow Mode: %s\n", cocaine_mode ? "ACTIVE (3 AM LAPS)" : "OFF");
+        printf("2. Paranoid Squirrel Detection: %s\n", paranoid_mode ? "ON (TRUST NO ONE)" : "OFF");
+        printf("3. RETURN TO MAIN MENU\n");
+        printf("> ");
+
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
+
+        if (command[0] == '1') {
+            cocaine_mode = !cocaine_mode;
+            log_event(cocaine_mode ? "COCAINE MODE ENABLED. PREPARE FOR SPEED." : "COCAINE MODE DISABLED. COWS ARE NAPPING.");
+        } else if (command[0] == '2') {
+            paranoid_mode = !paranoid_mode;
+            log_event(paranoid_mode ? "PARANOID MODE ENABLED. EVERY ACORN IS A SPY." : "PARANOID MODE DISABLED. LOWERING GUARD.");
+        } else if (command[0] == '3') {
+            break;
+        }
+    }
+}
+
+/**
  * Enters the main monitoring loop.
  */
 void engage_defenses() {
@@ -154,7 +205,8 @@ void engage_defenses() {
         printf("\n");
         print_graph_of_chaos();
 
-        if (threat_level > 70) {
+        int threshold = paranoid_mode ? 40 : 70;
+        if (threat_level > threshold) {
             const char* threat = get_random_threat();
             const char* alert_name = (threat_level > 85) ? "RED SQUIRREL ALERT" : "YELLOW ACORN ALERT";
             const char* alert_color = (threat_level > 85) ? RED : YEL;
@@ -167,7 +219,11 @@ void engage_defenses() {
 
         printf("\nMonitoring... (Ctrl+C to retreat to your pillow fort)\n");
         fflush(stdout);
-        sleep(1);
+        if (cocaine_mode) {
+            usleep(200000); // 0.2 seconds
+        } else {
+            sleep(1);
+        }
     }
 }
 
@@ -209,15 +265,25 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\n--- MAIN MENU ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. EXIT (COWARDLY)\n");
+        printf("3. VIEW HOLY SCROLLS\n");
+        printf("4. SYSTEM CONFIGURATION\n");
+        printf("> ");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (command[0] == '1') {
+            engage_defenses();
+        } else if (command[0] == '2') {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        } else if (command[0] == '3') {
+            show_logs();
+        } else if (command[0] == '4') {
+            configure_system();
+        }
     }
 
     return 0;
