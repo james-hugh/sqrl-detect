@@ -14,6 +14,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <fcntl.h>
 
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -49,9 +50,17 @@ void init_system() {
  * @param event The event message to log.
  */
 void log_event(const char *event) {
-    FILE *fp = fopen(LOG_FILE, "a");
-    if (fp == NULL) {
+    // Security: Open with restricted 0600 permissions (owner read/write only)
+    int fd = open(LOG_FILE, O_WRONLY | O_APPEND | O_CREAT, 0600);
+    if (fd == -1) {
         perror("Failed to open holy scrolls for writing");
+        return;
+    }
+
+    FILE *fp = fdopen(fd, "a");
+    if (fp == NULL) {
+        perror("Failed to fdopen holy scrolls");
+        close(fd);
         return;
     }
 
@@ -185,17 +194,21 @@ int authenticate_user() {
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
         if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+        command[strcspn(command, "\n")] = 0; // Strip newline for exact match
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        // Security: Use strcmp for exact match to prevent loose bypasses
+        if (strcmp(command, "GLORY BE") == 0) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
+            log_event("AUTHENTICATION FAILURE: Incorrect prayer recited.");
             return 0;
         }
     }
 
     printf("\nAuthentication successful. Welcome, Sentinel.\n");
+    log_event("AUTHENTICATION SUCCESS: Sentinel access granted.");
     return 1;
 }
 
