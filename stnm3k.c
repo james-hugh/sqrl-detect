@@ -25,6 +25,9 @@
 #define LOG_FILE "logs/holy_scrolls.txt"
 #define METER_WIDTH 20
 
+/* Global state */
+static int cocaine_dosage = 5; // Default 5mg as per README
+
 /* ANSI Colors */
 #define RED "\x1B[31m"
 #define GRN "\x1B[32m"
@@ -32,6 +35,57 @@
 #define RESET "\x1B[0m"
 
 /* --- CORE SYSTEM UTILITIES --- */
+
+/* Forward declarations */
+void log_event(const char *event);
+
+/**
+ * Displays the contents of the holy scrolls.
+ */
+void view_holy_scrolls() {
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("\n[ERROR] The holy scrolls are missing! Perhaps the squirrels stole them?\n");
+        return;
+    }
+
+    printf("\n--- READING HOLY SCROLLS OF TRUTH ---\n");
+    char line[256];
+    while (fgets(line, sizeof(line), fp)) {
+        printf("%s", line);
+    }
+    printf("--- END OF SCROLLS ---\n\n");
+    fclose(fp);
+
+    printf("Press Enter to return to the command center...");
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+
+/**
+ * Calibrates the cocaine dosage for the Polish cows.
+ */
+void calibrate_cocaine() {
+    char input[100];
+    printf("\n--- COCAINE CALIBRATION ---\n");
+    printf("Current dosage: %dmg\n", cocaine_dosage);
+    printf("Enter new dosage (0-100mg): ");
+
+    if (fgets(input, sizeof(input), stdin) != NULL) {
+        int new_dosage = atoi(input);
+        if (new_dosage < 0 || new_dosage > 100) {
+            printf("CRITICAL ERROR: Dosage out of range. The cows would explode!\n");
+        } else {
+            cocaine_dosage = new_dosage;
+            printf("Dosage set to %dmg. The cows are ready for the night shift.\n", cocaine_dosage);
+            log_event("COCAINE DOSAGE CALIBRATED.");
+        }
+    }
+
+    printf("\nPress Enter to return to the command center...");
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
 
 /**
  * Initializes the system by seeding the RNG and ensuring the log directory exists.
@@ -143,7 +197,8 @@ void engage_defenses() {
         printf("\033[H\033[J");
 
         printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
-        printf("PLATFORM: %s\n\n", PLATFORM);
+        printf("PLATFORM: %s\n", PLATFORM);
+        printf("COW DOSAGE: %dmg | PILLOW FORT STATUS: SECURE\n\n", cocaine_dosage);
 
         int change = (rand() % 31) - 15; // -15 to +15
         threat_level += change;
@@ -167,7 +222,13 @@ void engage_defenses() {
 
         printf("\nMonitoring... (Ctrl+C to retreat to your pillow fort)\n");
         fflush(stdout);
-        sleep(1);
+
+        // Speed is proportional to cocaine dosage
+        if (cocaine_dosage > 0) {
+            usleep(1000000 / (1 + (cocaine_dosage / 10.0)));
+        } else {
+            sleep(1);
+        }
     }
 }
 
@@ -209,15 +270,27 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\n--- COMMAND CENTER ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. CALIBRATE COCAINE\n");
+        printf("3. VIEW HOLY SCROLLS\n");
+        printf("4. EXIT (COWARDLY)\n");
+        printf("> ");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (command[0] == '1' || strstr(command, "ENGAGE") != NULL) {
+            engage_defenses();
+        } else if (command[0] == '2' || strstr(command, "CALIBRATE") != NULL) {
+            calibrate_cocaine();
+        } else if (command[0] == '3' || strstr(command, "VIEW") != NULL) {
+            view_holy_scrolls();
+        } else if (command[0] == '4' || strstr(command, "EXIT") != NULL) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        } else {
+            printf("Invalid command. The Google Machine is trying to confuse you!\n");
+        }
     }
 
     return 0;
