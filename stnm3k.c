@@ -24,6 +24,7 @@
 #define LOG_DIR "logs"
 #define LOG_FILE "logs/holy_scrolls.txt"
 #define METER_WIDTH 20
+#define CHAOS_WIDTH 20
 
 /* ANSI Colors */
 #define RED "\x1B[31m"
@@ -31,7 +32,59 @@
 #define YEL "\x1B[33m"
 #define RESET "\x1B[0m"
 
+/* --- GLOBAL STATE --- */
+int cocaine_dosage = 5; // mg/day, affects simulation speed
+
 /* --- CORE SYSTEM UTILITIES --- */
+
+/**
+ * Clears the screen and prints the STNM3K header.
+ */
+void print_header() {
+    printf("\033[H\033[J"); // Clear screen
+    printf("%s", GRN);
+    printf("  ____ _____ _   _ __  __ _____ _  __\n");
+    printf(" / ___|_   _| \\ | |  \\/  |___ /| |/ /\n");
+    printf(" \\___ \\ | | |  \\| | |\\/| | |_ \\| ' / \n");
+    printf("  ___) || | | |\\  | |  | |___) | . \\ \n");
+    printf(" |____/ |_| |_| \\_|_|  |_|____/|_|\\_\\\n");
+    printf("%s", RESET);
+    printf("--------------------------------------\n");
+    printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 v%s\n", VERSION);
+    printf("PLATFORM: %s\n", PLATFORM);
+    printf("--------------------------------------\n\n");
+}
+
+/**
+ * Consumes remaining characters in the input buffer.
+ */
+void clear_input_buffer() {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+
+/**
+ * Displays the contents of the holy scrolls.
+ */
+void view_holy_scrolls() {
+    print_header();
+    printf("--- THE HOLY SCROLLS OF TRUTH ---\n\n");
+
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("The scrolls are empty. No squirrels have been terminated... yet.\n");
+    } else {
+        char line[256];
+        while (fgets(line, sizeof(line), fp)) {
+            printf("%s", line);
+        }
+        fclose(fp);
+    }
+
+    printf("\n--- END OF SCROLLS ---\n");
+    printf("\nPress ENTER to return to the command center...");
+    clear_input_buffer();
+}
 
 /**
  * Initializes the system by seeding the RNG and ensuring the log directory exists.
@@ -79,38 +132,73 @@ void print_threat_meter(int level) {
     static const char bars_fill[] = "####################";
     static const char bars_empty[] = "--------------------";
 
-    if (level > 85) {
+    if (level > 90) {
+        color = RED;
+        status = "MAXIMUM CHAOS";
+    } else if (level > 75) {
         color = RED;
         status = "CRITICAL";
-    } else if (level > 70) {
+    } else if (level > 50) {
         color = YEL;
         status = "CAUTION";
+    } else if (level > 25) {
+        color = GRN;
+        status = "STABLE";
     }
 
     int bars = (level * METER_WIDTH) / 100;
-    printf("SQUIRREL THREAT METER: %s[%s] [%.*s%.*s] %d%%%s\n",
-           color, status, bars, bars_fill, METER_WIDTH - bars, bars_empty, level, RESET);
+    printf("SQUIRREL THREAT METER: %s[%s]%s [%.*s%.*s] %d%%\n",
+           color, status, RESET, bars, bars_fill, METER_WIDTH - bars, bars_empty, level);
 }
 
 /**
  * Renders the GUI graph of chaos.
  */
 void print_graph_of_chaos() {
+    static const char dots[] = "....................";
+    static const char stars[] = "********************";
+    static const char crosses[] = "XXXXXXXXXXXXXXXXXXXX";
+
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
-        int val = rand() % 20;
-        printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
-        }
-        printf("\n");
+        int val = rand() % CHAOS_WIDTH;
+        const char *sym = dots;
+        if (val > 15) sym = crosses;
+        else if (val > 8) sym = stars;
+
+        printf("%2d | %.*s\n", val, val, sym);
     }
     printf("   +-------------------- (Acorns/sec)\n");
+    printf("Legend: . Stable  * Volatile  X CHAOS\n");
 }
 
 /* --- CORE ENGINE LOGIC --- */
+
+/**
+ * Adjusts the cocaine dosage of the Polish cows.
+ */
+void calibrate_cocaine() {
+    print_header();
+    printf("--- COCAINE CALIBRATION PROTOCOL ---\n");
+    printf("Current Dosage: %d mg/day\n", cocaine_dosage);
+    printf("Adjusting dosage affects cow speed and network paranoia.\n");
+    printf("Enter new dosage (1-50 mg/day): ");
+
+    char input[10];
+    if (fgets(input, sizeof(input), stdin)) {
+        int new_dosage = atoi(input);
+        if (new_dosage >= 1 && new_dosage <= 50) {
+            cocaine_dosage = new_dosage;
+            printf("\n%s[SUCCESS]%s Polish cows are now vibrating at %d mg/day.\n", GRN, RESET, cocaine_dosage);
+            log_event("COCAINE DOSAGE CALIBRATED.");
+        } else {
+            printf("\n%s[ERROR]%s Invalid dosage. The cows require a balanced diet of chaos.\n", RED, RESET);
+        }
+    }
+
+    printf("\nPress ENTER to return to the command center...");
+    clear_input_buffer();
+}
 
 /**
  * Returns a random threat message for the paranoid user.
@@ -133,17 +221,11 @@ const char* get_random_threat() {
  * Enters the main monitoring loop.
  */
 void engage_defenses() {
-    printf("\n--- ENGAGING DEFENSES ---\n");
-    printf("GLORY BE! GLORY BE! GLORY BE!\n");
     log_event("DEFENSES ENGAGED. SHARPENING ACORNS.");
 
     int threat_level = 10;
     while (1) {
-        // Clear screen (works on most terminals)
-        printf("\033[H\033[J");
-
-        printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
-        printf("PLATFORM: %s\n\n", PLATFORM);
+        print_header();
 
         int change = (rand() % 31) - 15; // -15 to +15
         threat_level += change;
@@ -167,7 +249,11 @@ void engage_defenses() {
 
         printf("\nMonitoring... (Ctrl+C to retreat to your pillow fort)\n");
         fflush(stdout);
-        sleep(1);
+
+        // Speed is affected by cocaine dosage. Higher dosage = less sleep.
+        int sleep_ms = 1000 - (cocaine_dosage * 15);
+        if (sleep_ms < 50) sleep_ms = 50;
+        usleep(sleep_ms * 1000);
     }
 }
 
@@ -201,6 +287,11 @@ int authenticate_user() {
 
 /* --- MAIN ENTRY POINT --- */
 
+/**
+ * Main entry point for STNM3K.
+ * Handles authentication and the main command loop.
+ * @return 0 on success, 1 on authentication failure.
+ */
 int main() {
     init_system();
 
@@ -209,15 +300,31 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        print_header();
+        printf("--- COMMAND CENTER ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. CALIBRATE COCAINE\n");
+        printf("3. VIEW HOLY SCROLLS\n");
+        printf("4. EXIT (COWARDLY)\n");
+        printf("\nSelection > ");
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
+
+        if (command[0] == '1') {
+            engage_defenses();
+        } else if (command[0] == '2') {
+            calibrate_cocaine();
+        } else if (command[0] == '3') {
+            view_holy_scrolls();
+        } else if (command[0] == '4') {
+            printf("\nCowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        } else {
+            printf("\nINVALID COMMAND. The Polish cows are confused.\n");
+            printf("Press ENTER to continue...");
+            clear_input_buffer();
+        }
     }
 
     return 0;
