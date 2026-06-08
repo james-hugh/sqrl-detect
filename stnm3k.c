@@ -70,6 +70,14 @@ void log_event(const char *event) {
 /* --- VISUALIZATION ENGINE --- */
 
 /**
+ * Prints the standardized application header.
+ */
+void print_header() {
+    printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
+    printf("PLATFORM: %s\n\n", PLATFORM);
+}
+
+/**
  * Renders the squirrel threat meter.
  * @param level Threat level from 0 to 100.
  */
@@ -101,13 +109,15 @@ void print_graph_of_chaos() {
         int val = rand() % 20;
         printf("%2d |", val);
         for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
+            if (val > 15) printf("%sX%s", RED, RESET);
+            else if (val > 8) printf("%s*%s", YEL, RESET);
+            else printf("%s.%s", GRN, RESET);
         }
         printf("\n");
     }
     printf("   +-------------------- (Acorns/sec)\n");
+    printf("   Legend: %s. Stable%s | %s* Volatile%s | %sX CHAOS%s\n",
+           GRN, RESET, YEL, RESET, RED, RESET);
 }
 
 /* --- CORE ENGINE LOGIC --- */
@@ -142,8 +152,7 @@ void engage_defenses() {
         // Clear screen (works on most terminals)
         printf("\033[H\033[J");
 
-        printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
-        printf("PLATFORM: %s\n\n", PLATFORM);
+        print_header();
 
         int change = (rand() % 31) - 15; // -15 to +15
         threat_level += change;
@@ -179,7 +188,7 @@ int authenticate_user() {
     char command[100];
     int prayer_count = 0;
 
-    printf("🖥️  STNM3K v%s INITIALIZED\n", VERSION);
+    print_header();
     printf("Recite \"GLORY BE\" three times to proceed.\n");
 
     while (prayer_count < 3) {
@@ -208,6 +217,7 @@ int main() {
         return 1;
     }
 
+    print_header();
     char command[100];
     printf("1. ENGAGE DEFENSES\n");
     printf("2. EXIT (COWARDLY)\n");
