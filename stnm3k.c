@@ -14,6 +14,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <fcntl.h>
 
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -24,6 +25,7 @@
 #define LOG_DIR "logs"
 #define LOG_FILE "logs/holy_scrolls.txt"
 #define METER_WIDTH 20
+#define CHAOS_WIDTH 20
 
 /* ANSI Colors */
 #define RED "\x1B[31m"
@@ -45,13 +47,20 @@ void init_system() {
 }
 
 /**
- * Logs a message to the holy scrolls of truth.
+ * Logs a message to the holy scrolls of truth with secure permissions.
  * @param event The event message to log.
  */
 void log_event(const char *event) {
-    FILE *fp = fopen(LOG_FILE, "a");
-    if (fp == NULL) {
+    int fd = open(LOG_FILE, O_WRONLY | O_CREAT | O_APPEND, 0600);
+    if (fd == -1) {
         perror("Failed to open holy scrolls for writing");
+        return;
+    }
+
+    FILE *fp = fdopen(fd, "a");
+    if (fp == NULL) {
+        perror("fdopen failed");
+        close(fd);
         return;
     }
 
@@ -68,6 +77,23 @@ void log_event(const char *event) {
 }
 
 /* --- VISUALIZATION ENGINE --- */
+
+/**
+ * Prints the colorized STNM3K system header.
+ */
+void print_header() {
+    printf("\033[H\033[J"); // Clear screen
+    printf("%s", RED);
+    printf("  _____ _______ _   _ __  __ ____  _  __\n");
+    printf(" / ____|__   __| \\ | |  \\/  |___ \\| |/ /\n");
+    printf("| (___    | |  |  \\| | \\  / | __) | ' / \n");
+    printf(" \\___ \\   | |  | . ` | |\\/| ||__ <|  <  \n");
+    printf(" ____) |  | |  | |\\  | |  | |___) | . \\ \n");
+    printf("|_____/   |_|  |_| \\_|_|  |_|____/|_|\\_\\\n");
+    printf("%s", RESET);
+    printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 v%s\n", VERSION);
+    printf("PLATFORM: %s\n\n", PLATFORM);
+}
 
 /**
  * Renders the squirrel threat meter.
@@ -93,21 +119,24 @@ void print_threat_meter(int level) {
 }
 
 /**
- * Renders the GUI graph of chaos.
+ * Renders the GUI graph of chaos with legend and optimized printf calls.
  */
 void print_graph_of_chaos() {
+    static const char chaos_chars[] = "XXXXXXXXXXXXXXXXXXXX"
+                                     "********************"
+                                     "....................";
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
-        int val = rand() % 20;
-        printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
-        }
-        printf("\n");
+        int val = rand() % CHAOS_WIDTH;
+        const char* char_set;
+        if (val > 15) char_set = &chaos_chars[0];
+        else if (val > 8) char_set = &chaos_chars[20];
+        else char_set = &chaos_chars[40];
+
+        printf("%2d |%.*s\n", val, val, char_set);
     }
     printf("   +-------------------- (Acorns/sec)\n");
+    printf("Legend: . Stable/Green, * Volatile/Yellow, X CHAOS/Red\n");
 }
 
 /* --- CORE ENGINE LOGIC --- */
@@ -116,7 +145,7 @@ void print_graph_of_chaos() {
  * Returns a random threat message for the paranoid user.
  */
 const char* get_random_threat() {
-    const char* threats[] = {
+    static const char* const threats[] = {
         "WiFi Acorn detected in sector 7!",
         "Bush-based spy spotted near router!",
         "Talibani rodent infiltrating sacred machine!",
@@ -139,11 +168,7 @@ void engage_defenses() {
 
     int threat_level = 10;
     while (1) {
-        // Clear screen (works on most terminals)
-        printf("\033[H\033[J");
-
-        printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
-        printf("PLATFORM: %s\n\n", PLATFORM);
+        print_header();
 
         int change = (rand() % 31) - 15; // -15 to +15
         threat_level += change;
@@ -186,7 +211,10 @@ int authenticate_user() {
         printf("(%d/3) > ", prayer_count + 1);
         if (fgets(command, sizeof(command), stdin) == NULL) return 0;
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        // Strip newline
+        command[strcspn(command, "\n")] = 0;
+
+        if (strcmp(command, "GLORY BE") == 0) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
@@ -214,7 +242,7 @@ int main() {
     printf("> ");
     if (fgets(command, sizeof(command), stdin) == NULL) return 0;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
+    if (command[0] == '1' || strstr(command, "ENGAGE DEFENSES") != NULL) {
         engage_defenses();
     } else {
         printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
