@@ -3,7 +3,7 @@
  * Version: 0.69
  * Platform: WINDOWS ME ONLY (GLORY BE)
  *
- * "Watching your network with the vigilance of Polish cows on 3 AM cocaine laps."
+ * "Watching your network with the vigilance of Polish cows on 3 AM espresso laps."
  *
  * This software is a simulated security tool designed to monitor 'threats'
  * using ASCII-based visualizations and random event generation.
@@ -63,7 +63,7 @@ void log_event(const char *event) {
         timestamp = "UNKNOWN TIME";
     }
 
-    fprintf(fp, "[%s] COCAINE-COW-LOG: %s\n", timestamp, event);
+    fprintf(fp, "[%s] ESPRESSO-COW-LOG: %s\n", timestamp, event);
     fclose(fp);
 }
 
@@ -93,21 +93,27 @@ void print_threat_meter(int level) {
 }
 
 /**
- * Renders the GUI graph of chaos.
+ * Renders the GUI graph of chaos with volatility-based coloring and a legend.
  */
 void print_graph_of_chaos() {
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
         int val = rand() % 20;
-        printf("%2d |", val);
+        const char *color = GRN;
+        if (val > 15) color = RED;
+        else if (val > 8) color = YEL;
+
+        printf("%2d |%s", val, color);
         for (int j = 0; j < val; j++) {
             if (val > 15) printf("X");
             else if (val > 8) printf("*");
             else printf(".");
         }
-        printf("\n");
+        printf("%s\n", RESET);
     }
     printf("   +-------------------- (Acorns/sec)\n");
+    printf("   LEGEND: %s. Stable%s  %s* Volatile%s  %sX CHAOS%s\n",
+           GRN, RESET, YEL, RESET, RED, RESET);
 }
 
 /* --- CORE ENGINE LOGIC --- */
@@ -122,7 +128,7 @@ const char* get_random_threat() {
         "Talibani rodent infiltrating sacred machine!",
         "Google Machine spy attempted packet injection!",
         "Suspicious squirrel movement near pillow fort!",
-        "Polish cow alert: Laps being run at 3 AM!",
+        "Polish cow alert: Espresso laps being run at 3 AM!",
         "Fungal network interference detected!",
         "Infected acorn payload intercepted!"
     };
