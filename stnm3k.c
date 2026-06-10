@@ -34,6 +34,22 @@
 /* --- CORE SYSTEM UTILITIES --- */
 
 /**
+ * Standardizes the application header across screens.
+ */
+void print_header() {
+    printf("%s", GRN);
+    printf("  _____ _______ _   _ __  __ ____  _  __\n");
+    printf(" / ____|__   __| \\ | |  \\/  |___ \\| |/ /\n");
+    printf("| (___    | |  |  \\| | \\  / | __) | ' / \n");
+    printf(" \\___ \\   | |  | . ` | |\\/| ||__ <|  <  \n");
+    printf(" ____) |  | |  | |\\  | |  | |___) | . \\ \n");
+    printf("|_____/   |_|  |_| \\_|_|  |_|____/|_|\\_\\\n");
+    printf("%s", RESET);
+    printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
+    printf("PLATFORM: %s\n\n", PLATFORM);
+}
+
+/**
  * Initializes the system by seeding the RNG and ensuring the log directory exists.
  */
 void init_system() {
@@ -70,6 +86,14 @@ void log_event(const char *event) {
 /* --- VISUALIZATION ENGINE --- */
 
 /**
+ * Clears the input buffer to prevent skipped prompts.
+ */
+void clear_input_buffer() {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+
+/**
  * Renders the squirrel threat meter.
  * @param level Threat level from 0 to 100.
  */
@@ -99,18 +123,48 @@ void print_graph_of_chaos() {
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
         int val = rand() % 20;
-        printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
+        const char *color = GRN;
+        char sym = '.';
+
+        if (val > 15) {
+            color = RED;
+            sym = 'X';
+        } else if (val > 8) {
+            color = YEL;
+            sym = '*';
         }
-        printf("\n");
+
+        printf("%2d |%s", val, color);
+        for (int j = 0; j < val; j++) {
+            printf("%c", sym);
+        }
+        printf("%s\n", RESET);
     }
     printf("   +-------------------- (Acorns/sec)\n");
+    printf("Legend: %s.%s Stable  %s*%s Volatile  %sX%s CHAOS\n",
+           GRN, RESET, YEL, RESET, RED, RESET);
 }
 
 /* --- CORE ENGINE LOGIC --- */
+
+/**
+ * Displays the contents of the holy scrolls (logs).
+ */
+void view_holy_scrolls() {
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("\n[!] The holy scrolls are missing! Perhaps the squirrels stole them?\n");
+        return;
+    }
+
+    printf("\n--- READING HOLY SCROLLS OF TRUTH ---\n");
+    char line[256];
+    while (fgets(line, sizeof(line), fp)) {
+        printf("%s", line);
+    }
+    fclose(fp);
+    printf("\n--- END OF SCROLLS ---\n");
+}
 
 /**
  * Returns a random threat message for the paranoid user.
@@ -142,8 +196,7 @@ void engage_defenses() {
         // Clear screen (works on most terminals)
         printf("\033[H\033[J");
 
-        printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
-        printf("PLATFORM: %s\n\n", PLATFORM);
+        print_header();
 
         int change = (rand() % 31) - 15; // -15 to +15
         threat_level += change;
@@ -179,7 +232,7 @@ int authenticate_user() {
     char command[100];
     int prayer_count = 0;
 
-    printf("🖥️  STNM3K v%s INITIALIZED\n", VERSION);
+    print_header();
     printf("Recite \"GLORY BE\" three times to proceed.\n");
 
     while (prayer_count < 3) {
@@ -209,15 +262,26 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\n--- MAIN COMMAND CENTER ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. VIEW HOLY SCROLLS\n");
+        printf("3. EXIT (COWARDLY)\n");
+        printf("> ");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (strstr(command, "1") != NULL || strstr(command, "ENGAGE") != NULL) {
+            engage_defenses();
+        } else if (strstr(command, "2") != NULL || strstr(command, "SCROLLS") != NULL) {
+            view_holy_scrolls();
+            printf("\nPress ENTER to return to the Command Center...");
+            clear_input_buffer();
+        } else if (strstr(command, "3") != NULL || strstr(command, "EXIT") != NULL) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        } else {
+            printf("Invalid command. The Google Machine is confused.\n");
+        }
     }
 
     return 0;
