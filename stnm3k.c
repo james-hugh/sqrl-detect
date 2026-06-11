@@ -17,6 +17,8 @@
 
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <fcntl.h>
+#include <strings.h>
 
 /* --- CONFIGURATION MACROS --- */
 #define VERSION "0.69"
@@ -32,6 +34,55 @@
 #define RESET "\x1B[0m"
 
 /* --- CORE SYSTEM UTILITIES --- */
+
+/* Forward Declarations */
+void print_header();
+void clear_input_buffer();
+
+/**
+ * Clears the standard input buffer.
+ */
+void clear_input_buffer() {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+
+/**
+ * Displays the contents of the holy scrolls.
+ */
+void view_holy_scrolls() {
+    print_header();
+    printf("--- THE HOLY SCROLLS OF TRUTH ---\n\n");
+
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("[!] The holy scrolls are missing! Perhaps the squirrels stole them?\n");
+    } else {
+        char line[256];
+        while (fgets(line, sizeof(line), fp)) {
+            printf("%s", line);
+        }
+        fclose(fp);
+    }
+    printf("\nPress ENTER to return to the main menu...");
+    fflush(stdout);
+    clear_input_buffer();
+}
+
+/**
+ * Prints the application header/banner.
+ */
+void print_header() {
+    printf("\033[H\033[J"); // Clear screen
+    printf("%s", GRN);
+    printf("############################################################\n");
+    printf("##                                                        ##\n");
+    printf("##    SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K)   ##\n");
+    printf("##                                                        ##\n");
+    printf("############################################################\n");
+    printf("%s", RESET);
+    printf("  Version: %s | Platform: %s\n\n", VERSION, PLATFORM);
+}
 
 /**
  * Initializes the system by seeding the RNG and ensuring the log directory exists.
@@ -49,9 +100,16 @@ void init_system() {
  * @param event The event message to log.
  */
 void log_event(const char *event) {
-    FILE *fp = fopen(LOG_FILE, "a");
-    if (fp == NULL) {
+    int fd = open(LOG_FILE, O_WRONLY | O_CREAT | O_APPEND, 0600);
+    if (fd == -1) {
         perror("Failed to open holy scrolls for writing");
+        return;
+    }
+
+    FILE *fp = fdopen(fd, "a");
+    if (fp == NULL) {
+        perror("Failed to fdopen holy scrolls");
+        close(fd);
         return;
     }
 
@@ -63,7 +121,7 @@ void log_event(const char *event) {
         timestamp = "UNKNOWN TIME";
     }
 
-    fprintf(fp, "[%s] COCAINE-COW-LOG: %s\n", timestamp, event);
+    fprintf(fp, "[%s] ESPRESSO-COW-LOG: %s\n", timestamp, event);
     fclose(fp);
 }
 
@@ -96,18 +154,17 @@ void print_threat_meter(int level) {
  * Renders the GUI graph of chaos.
  */
 void print_graph_of_chaos() {
+    static const char bars[] = "........................................"
+                               "****************************************"
+                               "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX";
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
         int val = rand() % 20;
-        printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
-        }
-        printf("\n");
+        const char *syms = (val > 15) ? bars + 80 : (val > 8) ? bars + 40 : bars;
+        printf("%2d |%.*s\n", val, val, syms);
     }
     printf("   +-------------------- (Acorns/sec)\n");
+    printf("   Legend: . Stable | * Volatile | X CHAOS\n");
 }
 
 /* --- CORE ENGINE LOGIC --- */
@@ -139,11 +196,7 @@ void engage_defenses() {
 
     int threat_level = 10;
     while (1) {
-        // Clear screen (works on most terminals)
-        printf("\033[H\033[J");
-
-        printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
-        printf("PLATFORM: %s\n\n", PLATFORM);
+        print_header();
 
         int change = (rand() % 31) - 15; // -15 to +15
         threat_level += change;
@@ -179,14 +232,16 @@ int authenticate_user() {
     char command[100];
     int prayer_count = 0;
 
-    printf("🖥️  STNM3K v%s INITIALIZED\n", VERSION);
+    print_header();
     printf("Recite \"GLORY BE\" three times to proceed.\n");
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
         if (fgets(command, sizeof(command), stdin) == NULL) return 0;
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        command[strcspn(command, "\r\n")] = 0; // Strip trailing newline
+
+        if (strcmp(command, "GLORY BE") == 0) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
@@ -209,15 +264,26 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        print_header();
+        printf("MAIN MENU:\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. VIEW HOLY SCROLLS\n");
+        printf("3. EXIT (COWARDLY)\n");
+        printf("> ");
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
+
+        command[strcspn(command, "\r\n")] = 0; // Strip trailing newline
+
+        if (strcmp(command, "1") == 0 || strcasecmp(command, "ENGAGE DEFENSES") == 0) {
+            engage_defenses();
+        } else if (strcmp(command, "2") == 0 || strcasecmp(command, "VIEW HOLY SCROLLS") == 0) {
+            view_holy_scrolls();
+        } else if (strcmp(command, "3") == 0 || strcasecmp(command, "EXIT") == 0) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        }
     }
 
     return 0;
