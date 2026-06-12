@@ -99,15 +99,28 @@ void print_graph_of_chaos() {
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
         int val = rand() % 20;
-        printf("%2d |", val);
+        const char *color = GRN;
+        const char *label = "STABLE";
+        if (val > 15) {
+            color = RED;
+            label = "CHAOS";
+        } else if (val > 8) {
+            color = YEL;
+            label = "VOLATILE";
+        }
+
+        printf("%2d | ", val);
+        printf("%s", color);
         for (int j = 0; j < val; j++) {
             if (val > 15) printf("X");
             else if (val > 8) printf("*");
             else printf(".");
         }
-        printf("\n");
+        printf("%s [%s]\n", RESET, label);
     }
     printf("   +-------------------- (Acorns/sec)\n");
+    printf("   Legend: %s. Stable%s  %s* Volatile%s  %sX CHAOS%s\n",
+           GRN, RESET, YEL, RESET, RED, RESET);
 }
 
 /* --- CORE ENGINE LOGIC --- */
@@ -189,13 +202,13 @@ int authenticate_user() {
         if (strstr(command, "GLORY BE") != NULL) {
             prayer_count++;
         } else {
-            printf("\nINCORRECT PRAYER.\n");
-            printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
+            printf("\n%sINCORRECT PRAYER.%s\n", RED, RESET);
+            printf("%sThe Polish cows are disappointed and the Google Machine is laughing at you.%s\n", RED, RESET);
             return 0;
         }
     }
 
-    printf("\nAuthentication successful. Welcome, Sentinel.\n");
+    printf("\n%sAuthentication successful. Welcome, Sentinel.%s\n", GRN, RESET);
     return 1;
 }
 
@@ -217,7 +230,7 @@ int main() {
     if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
         engage_defenses();
     } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        printf("%sCowardice detected. The squirrels have already won. Your pillow fort is compromised.%s\n", RED, RESET);
     }
 
     return 0;
