@@ -12,8 +12,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <time.h>
 #include <unistd.h>
+#include <sys/select.h>
 
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -24,6 +26,10 @@
 #define LOG_DIR "logs"
 #define LOG_FILE "logs/holy_scrolls.txt"
 #define METER_WIDTH 20
+
+/* --- GLOBAL CONFIGURATION --- */
+int monitoring_speed = 1;
+int alert_sensitivity = 70;
 
 /* ANSI Colors */
 #define RED "\x1B[31m"
@@ -41,6 +47,70 @@ void init_system() {
     struct stat st = {0};
     if (stat(LOG_DIR, &st) == -1) {
         mkdir(LOG_DIR, 0700);
+    }
+}
+
+/**
+ * Clears the input buffer to prevent ghost characters.
+ */
+void clear_input_buffer() {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+
+/**
+ * Reads and displays the holy scrolls (logs).
+ */
+void view_holy_scrolls() {
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("\n[!] The holy scrolls are missing! Perhaps the squirrels stole them?\n");
+    } else {
+        printf("\n--- THE HOLY SCROLLS OF TRUTH ---\n");
+        char buffer[256];
+        while (fgets(buffer, sizeof(buffer), fp)) {
+            printf("%s", buffer);
+        }
+        fclose(fp);
+        printf("--- END OF SCROLLS ---\n");
+    }
+    printf("\nPress ENTER to return to the safety of the menu...");
+    clear_input_buffer();
+}
+
+/**
+ * Sub-menu for configuring system parameters.
+ */
+void pillow_fort_command_center() {
+    char input[50];
+    int choice = 0;
+
+    while (choice != 3) {
+        printf("\033[H\033[J");
+        printf("🏰 PILLOW FORT COMMAND CENTER\n");
+        printf("1. Set Monitoring Speed (Current: %ds)\n", monitoring_speed);
+        printf("2. Set Alert Sensitivity (Current: %d%%)\n", alert_sensitivity);
+        printf("3. Back to Main Menu\n");
+        printf("> ");
+
+        if (fgets(input, sizeof(input), stdin) == NULL) break;
+        choice = atoi(input);
+
+        if (choice == 1) {
+            printf("Enter new speed (1-10 seconds): ");
+            if (fgets(input, sizeof(input), stdin) != NULL) {
+                monitoring_speed = atoi(input);
+                if (monitoring_speed < 1) monitoring_speed = 1;
+                if (monitoring_speed > 10) monitoring_speed = 10;
+            }
+        } else if (choice == 2) {
+            printf("Enter new sensitivity (1-99%%): ");
+            if (fgets(input, sizeof(input), stdin) != NULL) {
+                alert_sensitivity = atoi(input);
+                if (alert_sensitivity < 1) alert_sensitivity = 1;
+                if (alert_sensitivity > 99) alert_sensitivity = 99;
+            }
+        }
     }
 }
 
@@ -108,6 +178,7 @@ void print_graph_of_chaos() {
         printf("\n");
     }
     printf("   +-------------------- (Acorns/sec)\n");
+    printf("LEGEND: . = STABLE | * = VOLATILE | X = CHAOS\n");
 }
 
 /* --- CORE ENGINE LOGIC --- */
@@ -154,7 +225,7 @@ void engage_defenses() {
         printf("\n");
         print_graph_of_chaos();
 
-        if (threat_level > 70) {
+        if (threat_level > alert_sensitivity) {
             const char* threat = get_random_threat();
             const char* alert_name = (threat_level > 85) ? "RED SQUIRREL ALERT" : "YELLOW ACORN ALERT";
             const char* alert_color = (threat_level > 85) ? RED : YEL;
@@ -165,9 +236,26 @@ void engage_defenses() {
             printf("Fungal Network Messaging: ENCRYPTED ALERT SENT TO PILLOW FORT.\n");
         }
 
-        printf("\nMonitoring... (Ctrl+C to retreat to your pillow fort)\n");
+        printf("\nMonitoring... (Press ENTER to retreat to your pillow fort)\n");
         fflush(stdout);
-        sleep(1);
+
+        // Use select() to wait for input OR timeout
+        fd_set fds;
+        struct timeval tv;
+        FD_ZERO(&fds);
+        FD_SET(0, &fds);
+        tv.tv_sec = monitoring_speed;
+        tv.tv_usec = 0;
+
+        int retval = select(1, &fds, NULL, NULL, &tv);
+        if (retval > 0) {
+            // Input available - clear it and return
+            clear_input_buffer();
+            break;
+        } else if (retval == -1) {
+            perror("select()");
+            break;
+        }
     }
 }
 
@@ -186,7 +274,10 @@ int authenticate_user() {
         printf("(%d/3) > ", prayer_count + 1);
         if (fgets(command, sizeof(command), stdin) == NULL) return 0;
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        // Strip newline
+        command[strcspn(command, "\r\n")] = 0;
+
+        if (strcasecmp(command, "GLORY BE") == 0) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
@@ -209,15 +300,29 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\033[H\033[J");
+        printf("🖥️  STNM3K MAIN MENU\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. VIEW HOLY SCROLLS\n");
+        printf("3. PILLOW FORT COMMAND CENTER\n");
+        printf("4. EXIT (COWARDLY)\n");
+        printf("> ");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        // Strip newline
+        command[strcspn(command, "\r\n")] = 0;
+
+        if (strcasecmp(command, "1") == 0 || strcasecmp(command, "ENGAGE DEFENSES") == 0) {
+            engage_defenses();
+        } else if (strcasecmp(command, "2") == 0 || strcasecmp(command, "VIEW HOLY SCROLLS") == 0) {
+            view_holy_scrolls();
+        } else if (strcasecmp(command, "3") == 0 || strcasecmp(command, "PILLOW FORT COMMAND CENTER") == 0) {
+            pillow_fort_command_center();
+        } else if (strcasecmp(command, "4") == 0 || strcasecmp(command, "EXIT") == 0) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        }
     }
 
     return 0;
