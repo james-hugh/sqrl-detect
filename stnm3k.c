@@ -94,18 +94,15 @@ void print_threat_meter(int level) {
 
 /**
  * Renders the GUI graph of chaos.
+ * Optimized by consolidating printf calls and using a static lookup table.
  */
 void print_graph_of_chaos() {
+    static const char syms[] = "....................********************XXXXXXXXXXXXXXXXXXXX";
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
         int val = rand() % 20;
-        printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
-        }
-        printf("\n");
+        int offset = (val > 15) ? 40 : (val > 8) ? 20 : 0;
+        printf("%2d |%.*s\n", val, val, syms + offset);
     }
     printf("   +-------------------- (Acorns/sec)\n");
 }
