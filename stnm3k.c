@@ -14,6 +14,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <fcntl.h>
 
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -49,18 +50,25 @@ void init_system() {
  * @param event The event message to log.
  */
 void log_event(const char *event) {
-    FILE *fp = fopen(LOG_FILE, "a");
-    if (fp == NULL) {
+    int fd = open(LOG_FILE, O_WRONLY | O_CREAT | O_APPEND, 0600);
+    if (fd == -1) {
         perror("Failed to open holy scrolls for writing");
         return;
     }
 
+    FILE *fp = fdopen(fd, "a");
+    if (fp == NULL) {
+        perror("Failed to convert descriptor to stream");
+        close(fd);
+        return;
+    }
+
     time_t now = time(NULL);
-    char *timestamp = ctime(&now);
-    if (timestamp) {
-        timestamp[strlen(timestamp) - 1] = '\0'; // Remove trailing newline
-    } else {
-        timestamp = "UNKNOWN TIME";
+    struct tm *t = localtime(&now);
+    char timestamp[64];
+
+    if (t == NULL || strftime(timestamp, sizeof(timestamp), "%a %b %d %H:%M:%S %Y", t) == 0) {
+        strncpy(timestamp, "UNKNOWN TIME", sizeof(timestamp));
     }
 
     fprintf(fp, "[%s] COCAINE-COW-LOG: %s\n", timestamp, event);
