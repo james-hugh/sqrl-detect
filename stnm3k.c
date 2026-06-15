@@ -12,11 +12,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <time.h>
 #include <unistd.h>
+#include <fcntl.h>
 
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <sys/select.h>
 
 /* --- CONFIGURATION MACROS --- */
 #define VERSION "0.69"
@@ -70,6 +73,14 @@ void log_event(const char *event) {
 /* --- VISUALIZATION ENGINE --- */
 
 /**
+ * Renders the application header.
+ */
+void print_header() {
+    printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
+    printf("PLATFORM: %s\n\n", PLATFORM);
+}
+
+/**
  * Renders the squirrel threat meter.
  * @param level Threat level from 0 to 100.
  */
@@ -93,21 +104,35 @@ void print_threat_meter(int level) {
 }
 
 /**
- * Renders the GUI graph of chaos.
+ * Renders the GUI graph of chaos with colors and textual labels.
  */
 void print_graph_of_chaos() {
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
         int val = rand() % 20;
-        printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
+        const char *color = GRN;
+        const char *label = "[STABLE]";
+        char sym = '.';
+
+        if (val > 15) {
+            color = RED;
+            label = "[CHAOS]";
+            sym = 'X';
+        } else if (val > 8) {
+            color = YEL;
+            label = "[VOLATILE]";
+            sym = '*';
         }
-        printf("\n");
+
+        printf("%2d | %s", val, color);
+        for (int j = 0; j < val; j++) {
+            printf("%c", sym);
+        }
+        printf("%s %s\n", RESET, label);
     }
     printf("   +-------------------- (Acorns/sec)\n");
+    printf("Legend: %s. [STABLE]%s  %s* [VOLATILE]%s  %sX [CHAOS]%s\n",
+           GRN, RESET, YEL, RESET, RED, RESET);
 }
 
 /* --- CORE ENGINE LOGIC --- */
@@ -142,8 +167,7 @@ void engage_defenses() {
         // Clear screen (works on most terminals)
         printf("\033[H\033[J");
 
-        printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
-        printf("PLATFORM: %s\n\n", PLATFORM);
+        print_header();
 
         int change = (rand() % 31) - 15; // -15 to +15
         threat_level += change;
@@ -165,9 +189,24 @@ void engage_defenses() {
             printf("Fungal Network Messaging: ENCRYPTED ALERT SENT TO PILLOW FORT.\n");
         }
 
-        printf("\nMonitoring... (Ctrl+C to retreat to your pillow fort)\n");
+        printf("\nMonitoring... (Press ENTER to retreat to your pillow fort)\n");
         fflush(stdout);
-        sleep(1);
+
+        struct timeval tv;
+        tv.tv_sec = 1;
+        tv.tv_usec = 0;
+
+        fd_set fds;
+        FD_ZERO(&fds);
+        FD_SET(STDIN_FILENO, &fds);
+
+        if (select(STDIN_FILENO + 1, &fds, NULL, NULL, &tv) > 0) {
+            // Consume the input
+            int c;
+            while ((c = getchar()) != '\n' && c != EOF);
+            printf("\nRetreating to pillow fort...\n");
+            break;
+        }
     }
 }
 
@@ -179,14 +218,15 @@ int authenticate_user() {
     char command[100];
     int prayer_count = 0;
 
-    printf("🖥️  STNM3K v%s INITIALIZED\n", VERSION);
+    print_header();
     printf("Recite \"GLORY BE\" three times to proceed.\n");
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
         if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+        command[strcspn(command, "\r\n")] = 0; // Strip trailing newline
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        if (strcmp(command, "GLORY BE") == 0) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
@@ -201,6 +241,11 @@ int authenticate_user() {
 
 /* --- MAIN ENTRY POINT --- */
 
+/**
+ * Main entry point for STNM3K.
+ * Initializes the system, authenticates the user, and presents the main menu.
+ * @return 0 on successful execution or exit, 1 if authentication fails.
+ */
 int main() {
     init_system();
 
@@ -213,8 +258,9 @@ int main() {
     printf("2. EXIT (COWARDLY)\n");
     printf("> ");
     if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    command[strcspn(command, "\r\n")] = 0; // Strip trailing newline
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
+    if (strcasecmp(command, "ENGAGE DEFENSES") == 0 || strcmp(command, "1") == 0) {
         engage_defenses();
     } else {
         printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
