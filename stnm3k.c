@@ -99,13 +99,18 @@ void print_graph_of_chaos() {
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
         int val = rand() % 20;
+        const char *status = "[STABLE]";
+        if (val > 15) status = "[CHAOS]";
+        else if (val > 8) status = "[VOLATILE]";
+
         printf("%2d |", val);
         for (int j = 0; j < val; j++) {
             if (val > 15) printf("X");
             else if (val > 8) printf("*");
             else printf(".");
         }
-        printf("\n");
+        for (int j = val; j < 20; j++) printf(" ");
+        printf(" %s\n", status);
     }
     printf("   +-------------------- (Acorns/sec)\n");
 }
