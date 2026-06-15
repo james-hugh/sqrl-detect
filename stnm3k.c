@@ -186,7 +186,11 @@ int authenticate_user() {
         printf("(%d/3) > ", prayer_count + 1);
         if (fgets(command, sizeof(command), stdin) == NULL) return 0;
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        // Strip trailing newline characters
+        command[strcspn(command, "\r\n")] = 0;
+
+        // Security: Use strcmp for exact match instead of strstr to prevent bypasses
+        if (strcmp(command, "GLORY BE") == 0) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
