@@ -12,8 +12,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <time.h>
 #include <unistd.h>
+#include <fcntl.h>
 
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -34,6 +36,14 @@
 /* --- CORE SYSTEM UTILITIES --- */
 
 /**
+ * Prints the standardized application header.
+ */
+void print_header() {
+    printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
+    printf("PLATFORM: %s\n\n", PLATFORM);
+}
+
+/**
  * Initializes the system by seeding the RNG and ensuring the log directory exists.
  */
 void init_system() {
@@ -49,8 +59,8 @@ void init_system() {
  * @param event The event message to log.
  */
 void log_event(const char *event) {
-    FILE *fp = fopen(LOG_FILE, "a");
-    if (fp == NULL) {
+    int fd = open(LOG_FILE, O_WRONLY | O_CREAT | O_APPEND, 0600);
+    if (fd == -1) {
         perror("Failed to open holy scrolls for writing");
         return;
     }
@@ -58,13 +68,13 @@ void log_event(const char *event) {
     time_t now = time(NULL);
     char *timestamp = ctime(&now);
     if (timestamp) {
-        timestamp[strlen(timestamp) - 1] = '\0'; // Remove trailing newline
+        timestamp[strcspn(timestamp, "\r\n")] = '\0'; // Robust newline removal
     } else {
         timestamp = "UNKNOWN TIME";
     }
 
-    fprintf(fp, "[%s] COCAINE-COW-LOG: %s\n", timestamp, event);
-    fclose(fp);
+    dprintf(fd, "[%s] COCAINE-COW-LOG: %s\n", timestamp, event);
+    close(fd);
 }
 
 /* --- VISUALIZATION ENGINE --- */
@@ -90,6 +100,56 @@ void print_threat_meter(int level) {
     int bars = (level * METER_WIDTH) / 100;
     printf("SQUIRREL THREAT METER: %s[%s] [%.*s%.*s] %d%%%s\n",
            color, status, bars, bars_fill, METER_WIDTH - bars, bars_empty, level, RESET);
+}
+
+/**
+ * Displays the contents of the holy scrolls.
+ */
+void view_holy_scrolls() {
+    printf("\n--- THE HOLY SCROLLS OF TRUTH ---\n");
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("The scrolls are empty. No threats have dared to manifest yet.\n");
+        return;
+    }
+
+    char buffer[256];
+    while (fgets(buffer, sizeof(buffer), fp) != NULL) {
+        printf("%s", buffer);
+    }
+    fclose(fp);
+    printf("\n--- END OF SCROLLS ---\n");
+}
+
+/**
+ * Sub-menu for the Pillow Fort Command Center.
+ */
+void pillow_fort_command_center() {
+    char command[100];
+    while (1) {
+        printf("\n--- PILLOW FORT COMMAND CENTER ---\n");
+        printf("1. CHECK COW STATUS\n");
+        printf("2. REINFORCE DEFENSES (ADD MORE PILLOWS)\n");
+        printf("3. RETURN TO MAIN MENU\n");
+        printf("> ");
+
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
+        command[strcspn(command, "\r\n")] = 0;
+
+        if (strcasecmp(command, "1") == 0 || strcasecmp(command, "CHECK COW STATUS") == 0) {
+            printf("\nCOW STATUS: %sSTIMULATED%s\n", YEL, RESET);
+            printf("Current activity: Laps in progress (approx. 42 laps/hr).\n");
+            printf("Cocaine levels: STABLE (5mg/day baseline).\n");
+        } else if (strcasecmp(command, "2") == 0 || strcasecmp(command, "REINFORCE DEFENSES") == 0) {
+            printf("\nDefenses reinforced. Pillow density increased by 20%%.\n");
+            printf("Squirrels will find it harder to infiltrate the sacred fluff.\n");
+            log_event("DEFENSES REINFORCED VIA PILLOW AUGMENTATION.");
+        } else if (strcasecmp(command, "3") == 0 || strcasecmp(command, "RETURN") == 0) {
+            break;
+        } else {
+            printf("\nUNKNOWN COMMAND. The squirrels are gaining on you!\n");
+        }
+    }
 }
 
 /**
@@ -142,8 +202,7 @@ void engage_defenses() {
         // Clear screen (works on most terminals)
         printf("\033[H\033[J");
 
-        printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
-        printf("PLATFORM: %s\n\n", PLATFORM);
+        print_header();
 
         int change = (rand() % 31) - 15; // -15 to +15
         threat_level += change;
@@ -179,14 +238,15 @@ int authenticate_user() {
     char command[100];
     int prayer_count = 0;
 
-    printf("🖥️  STNM3K v%s INITIALIZED\n", VERSION);
+    print_header();
     printf("Recite \"GLORY BE\" three times to proceed.\n");
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
         if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+        command[strcspn(command, "\r\n")] = 0;
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        if (strcasecmp(command, "GLORY BE") == 0) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
@@ -209,15 +269,27 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\n1. ENGAGE DEFENSES\n");
+        printf("2. VIEW HOLY SCROLLS\n");
+        printf("3. PILLOW FORT COMMAND CENTER\n");
+        printf("4. EXIT (COWARDLY)\n");
+        printf("> ");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
+        command[strcspn(command, "\r\n")] = 0;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (strcasecmp(command, "1") == 0 || strcasecmp(command, "ENGAGE DEFENSES") == 0) {
+            engage_defenses();
+        } else if (strcasecmp(command, "2") == 0 || strcasecmp(command, "VIEW HOLY SCROLLS") == 0) {
+            view_holy_scrolls();
+        } else if (strcasecmp(command, "3") == 0 || strcasecmp(command, "PILLOW FORT COMMAND CENTER") == 0) {
+            pillow_fort_command_center();
+        } else if (strcasecmp(command, "4") == 0 || strcasecmp(command, "EXIT") == 0) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        } else {
+            printf("UNKNOWN COMMAND. The Polish cows are judging you.\n");
+        }
     }
 
     return 0;
