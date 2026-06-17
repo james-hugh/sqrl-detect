@@ -67,6 +67,45 @@ void log_event(const char *event) {
     fclose(fp);
 }
 
+/**
+ * Reads and displays the contents of the holy scrolls.
+ */
+void view_holy_scrolls() {
+    printf("\n--- READING THE HOLY SCROLLS OF TRUTH ---\n");
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("The scrolls are empty. No squirrel sins have been recorded... yet.\n");
+        return;
+    }
+
+    char line[256];
+    while (fgets(line, sizeof(line), fp)) {
+        printf("%s", line);
+    }
+    fclose(fp);
+    printf("--- END OF SCROLLS ---\n");
+}
+
+/**
+ * Checks and displays the current integrity of the pillow fort.
+ */
+void check_pillow_fort_status() {
+    printf("\n--- PILLOW FORT STATUS REPORT ---\n");
+    int integrity = 80 + (rand() % 21); // 80-100%
+    int cushions = 4 + (rand() % 5);    // 4-8 cushions
+
+    printf("Blanket Structural Integrity: %d%%\n", integrity);
+    printf("Reinforced Cushion Count: %d\n", cushions);
+    printf("Flashlight Battery Level: 99%% (Powered by righteous fury)\n");
+    printf("Cookie Supply: %s\n", (rand() % 2) ? "CRITICAL" : "STABLE");
+
+    if (integrity < 85) {
+        printf("WARNING: Left wall sagging. Recommend immediate reinforcement with a teddy bear.\n");
+    } else {
+        printf("STATUS: Fortress is impenetrable to all known squirrel tactics.\n");
+    }
+}
+
 /* --- VISUALIZATION ENGINE --- */
 
 /**
@@ -138,12 +177,17 @@ void engage_defenses() {
     log_event("DEFENSES ENGAGED. SHARPENING ACORNS.");
 
     int threat_level = 10;
+    int acorns_intercepted = 0;
+    int cycles = 0;
+    char response[100];
+
     while (1) {
         // Clear screen (works on most terminals)
         printf("\033[H\033[J");
 
         printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
-        printf("PLATFORM: %s\n\n", PLATFORM);
+        printf("PLATFORM: %s\n", PLATFORM);
+        printf("ACORNS INTERCEPTED: %d\n\n", acorns_intercepted);
 
         int change = (rand() % 31) - 15; // -15 to +15
         threat_level += change;
@@ -155,6 +199,7 @@ void engage_defenses() {
         print_graph_of_chaos();
 
         if (threat_level > 70) {
+            acorns_intercepted++;
             const char* threat = get_random_threat();
             const char* alert_name = (threat_level > 85) ? "RED SQUIRREL ALERT" : "YELLOW ACORN ALERT";
             const char* alert_color = (threat_level > 85) ? RED : YEL;
@@ -165,9 +210,22 @@ void engage_defenses() {
             printf("Fungal Network Messaging: ENCRYPTED ALERT SENT TO PILLOW FORT.\n");
         }
 
-        printf("\nMonitoring... (Ctrl+C to retreat to your pillow fort)\n");
-        fflush(stdout);
-        sleep(1);
+        cycles++;
+        if (cycles >= 5) {
+            printf("\nMonitoring pause. Continue watching for squirrels? (Y/N): ");
+            fflush(stdout);
+            if (fgets(response, sizeof(response), stdin) != NULL) {
+                if (response[0] == 'n' || response[0] == 'N') {
+                    printf("Returning to Command Center...\n");
+                    break;
+                }
+            }
+            cycles = 0;
+        } else {
+            printf("\nMonitoring... (Auto-pause in %d cycles)\n", 5 - cycles);
+            fflush(stdout);
+            sleep(1);
+        }
     }
 }
 
@@ -209,15 +267,28 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    int running = 1;
+    while (running) {
+        printf("\n--- MAIN COMMAND CENTER ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. EXIT (COWARDLY)\n");
+        printf("3. VIEW HOLY SCROLLS\n");
+        printf("4. PILLOW FORT STATUS\n");
+        printf("> ");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (strstr(command, "1") != NULL || strstr(command, "ENGAGE DEFENSES") != NULL) {
+            engage_defenses();
+        } else if (strstr(command, "2") != NULL || strstr(command, "EXIT") != NULL) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            running = 0;
+        } else if (strstr(command, "3") != NULL || strstr(command, "VIEW HOLY SCROLLS") != NULL) {
+            view_holy_scrolls();
+        } else if (strstr(command, "4") != NULL || strstr(command, "PILLOW FORT STATUS") != NULL) {
+            check_pillow_fort_status();
+        } else {
+            printf("UNKNOWN COMMAND. The Polish cows are confused.\n");
+        }
     }
 
     return 0;
