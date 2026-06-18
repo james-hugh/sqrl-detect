@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -41,6 +42,8 @@ void init_system() {
     struct stat st = {0};
     if (stat(LOG_DIR, &st) == -1) {
         mkdir(LOG_DIR, 0700);
+    } else {
+        chmod(LOG_DIR, 0700); // Ensure secure permissions if it already exists
     }
 }
 
@@ -186,16 +189,26 @@ int authenticate_user() {
         printf("(%d/3) > ", prayer_count + 1);
         if (fgets(command, sizeof(command), stdin) == NULL) return 0;
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        // Robust input normalization: strip trailing newlines
+        command[strcspn(command, "\r\n")] = 0;
+
+        // Security check: Use strcasecmp for exact match to prevent substring bypasses
+        if (strcasecmp(command, "GLORY BE") == 0) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
+
+            // Audit log for security: record failed authentication attempt
+            // NOTE: We do not log the raw input to avoid sensitive data exposure.
+            log_event("FAILED AUTHENTICATION ATTEMPT: Incorrect prayer provided.");
+
             return 0;
         }
     }
 
     printf("\nAuthentication successful. Welcome, Sentinel.\n");
+    log_event("AUTHENTICATION SUCCESSFUL. USER LOGGED IN.");
     return 1;
 }
 
@@ -214,7 +227,11 @@ int main() {
     printf("> ");
     if (fgets(command, sizeof(command), stdin) == NULL) return 0;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
+    // Robust input normalization: strip trailing newlines
+    command[strcspn(command, "\r\n")] = 0;
+
+    // Security enhancement: case-insensitive exact matching for command selections
+    if (strcasecmp(command, "ENGAGE DEFENSES") == 0 || strcmp(command, "1") == 0) {
         engage_defenses();
     } else {
         printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
