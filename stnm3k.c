@@ -138,11 +138,12 @@ void engage_defenses() {
     log_event("DEFENSES ENGAGED. SHARPENING ACORNS.");
 
     int threat_level = 10;
+    int cycles = 0;
     while (1) {
         // Clear screen (works on most terminals)
         printf("\033[H\033[J");
 
-        printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
+        printf("🖥️  " RED "SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K)" RESET " v%s\n", VERSION);
         printf("PLATFORM: %s\n\n", PLATFORM);
 
         int change = (rand() % 31) - 15; // -15 to +15
@@ -165,8 +166,19 @@ void engage_defenses() {
             printf("Fungal Network Messaging: ENCRYPTED ALERT SENT TO PILLOW FORT.\n");
         }
 
-        printf("\nMonitoring... (Ctrl+C to retreat to your pillow fort)\n");
+        printf("\nMonitoring... (Press ENTER to pause and return to Command Center)\n");
         fflush(stdout);
+
+        cycles++;
+        if (cycles >= 5) {
+            char pause_cmd[10];
+            printf("\nContinue monitoring? (y/n) > ");
+            if (fgets(pause_cmd, sizeof(pause_cmd), stdin) != NULL) {
+                if (pause_cmd[0] == 'n' || pause_cmd[0] == 'N') break;
+            }
+            cycles = 0;
+        }
+
         sleep(1);
     }
 }
@@ -209,15 +221,21 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\033[H\033[J");
+        printf("🖥️  " RED "STNM3K COMMAND CENTER" RESET " v%s\n", VERSION);
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. EXIT (COWARDLY)\n");
+        printf("\n> ");
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
+
+        if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
+            engage_defenses();
+        } else if (strstr(command, "EXIT") != NULL || strstr(command, "2") != NULL) {
+            printf("\nCowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        }
     }
 
     return 0;
