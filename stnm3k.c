@@ -33,6 +33,18 @@
 
 /* --- CORE SYSTEM UTILITIES --- */
 
+static FILE *holy_scrolls_fp = NULL;
+
+/**
+ * Closes system resources, called via atexit.
+ */
+void cleanup_system() {
+    if (holy_scrolls_fp) {
+        fclose(holy_scrolls_fp);
+        holy_scrolls_fp = NULL;
+    }
+}
+
 /**
  * Initializes the system by seeding the RNG and ensuring the log directory exists.
  */
@@ -42,29 +54,46 @@ void init_system() {
     if (stat(LOG_DIR, &st) == -1) {
         mkdir(LOG_DIR, 0700);
     }
+
+    // Initialize persistent log handle to reduce system call overhead
+    holy_scrolls_fp = fopen(LOG_FILE, "a");
+    if (holy_scrolls_fp == NULL) {
+        perror("Failed to open holy scrolls for persistent writing");
+    } else {
+        atexit(cleanup_system);
+    }
 }
 
 /**
- * Logs a message to the holy scrolls of truth.
+ * Logs a message to the holy scrolls of truth using a persistent file handle.
  * @param event The event message to log.
  */
 void log_event(const char *event) {
-    FILE *fp = fopen(LOG_FILE, "a");
-    if (fp == NULL) {
-        perror("Failed to open holy scrolls for writing");
+    if (holy_scrolls_fp == NULL) {
+        // Fallback if persistent handle failed to initialize
+        FILE *fp = fopen(LOG_FILE, "a");
+        if (fp == NULL) return;
+
+        time_t now = time(NULL);
+        char *timestamp = ctime(&now);
+        if (timestamp) timestamp[strcspn(timestamp, "\r\n")] = '\0';
+
+        fprintf(fp, "[%s] COCAINE-COW-LOG: %s\n", timestamp ? timestamp : "UNKNOWN TIME", event);
+        fclose(fp);
         return;
     }
 
     time_t now = time(NULL);
     char *timestamp = ctime(&now);
     if (timestamp) {
-        timestamp[strlen(timestamp) - 1] = '\0'; // Remove trailing newline
+        timestamp[strcspn(timestamp, "\r\n")] = '\0'; // Remove trailing newline robustly
     } else {
         timestamp = "UNKNOWN TIME";
     }
 
-    fprintf(fp, "[%s] COCAINE-COW-LOG: %s\n", timestamp, event);
-    fclose(fp);
+    // Using persistent file handle avoids repeated open/close overhead
+    fprintf(holy_scrolls_fp, "[%s] COCAINE-COW-LOG: %s\n", timestamp, event);
+    fflush(holy_scrolls_fp); // Ensure log is written to disk
 }
 
 /* --- VISUALIZATION ENGINE --- */
