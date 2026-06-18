@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -67,6 +68,47 @@ void log_event(const char *event) {
     fclose(fp);
 }
 
+/**
+ * Displays the contents of the holy scrolls.
+ */
+void view_holy_scrolls() {
+    printf("\n--- THE HOLY SCROLLS OF TRUTH ---\n");
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("The scrolls are empty. No squirrel treachery has been recorded... yet.\n");
+        return;
+    }
+
+    char line[256];
+    int count = 0;
+    while (fgets(line, sizeof(line), fp)) {
+        printf("%s", line);
+        count++;
+    }
+    fclose(fp);
+
+    if (count == 0) {
+        printf("The scrolls are blank. The cows are suspiciously quiet.\n");
+    }
+    printf("--- END OF SCROLLS ---\n");
+}
+
+/**
+ * Checks the status of the pillow fort and its inhabitants.
+ */
+void check_pillow_fort_status() {
+    const char* integrity[] = {"SOLID", "FLUFFY", "COMPROMISED BY ACORNS", "DIVINE", "COCAINE-REINFORCED"};
+    const char* morale[] = {"HYPERACTIVE", "PARANOID", "GLORIOUS", "MOOING LOUDLY", "3 AM LAP READY"};
+
+    printf("\n--- PILLOW FORT STATUS REPORT ---\n");
+    printf("Pillow Wall Integrity: %s\n", integrity[rand() % 5]);
+    printf("Polish Cow Morale:    %s\n", morale[rand() % 5]);
+    printf("Cocaine Reserves:     %dmg\n", (rand() % 10) + 1);
+    printf("Google Machine Spies: 0 (Directly observed)\n");
+    printf("WiFi Acorns Blocked: %d\n", rand() % 1000);
+    printf("---------------------------------\n");
+}
+
 /* --- VISUALIZATION ENGINE --- */
 
 /**
@@ -110,6 +152,42 @@ void print_graph_of_chaos() {
     printf("   +-------------------- (Acorns/sec)\n");
 }
 
+/**
+ * Performs a deep fungal scan of the network.
+ */
+void perform_fungal_scan() {
+    printf("\n--- INITIATING FUNGAL NETWORK SCAN ---\n");
+    printf("Spreading mycelium through the router...");
+    fflush(stdout);
+
+    for (int i = 0; i < 3; i++) {
+        sleep(1);
+        printf(".");
+        fflush(stdout);
+    }
+    printf("\n\n");
+
+    const char* fungal_art[] = {
+        "   _.._  ",
+        "  /    \\ ",
+        "  |/\\/\\| ",
+        "    ||   ",
+        "  __||__ "
+    };
+
+    for (int i = 0; i < 5; i++) {
+        printf("%s  %s  %s\n", fungal_art[i], fungal_art[i], fungal_art[i]);
+    }
+
+    printf("\nSCAN COMPLETE.\n");
+    if (rand() % 2 == 0) {
+        printf("RESULT: %sFungal spores have neutralized a WiFi Acorn!%s\n", GRN, RESET);
+        log_event("Fungal scan neutralized a WiFi Acorn.");
+    } else {
+        printf("RESULT: Network is clean. The mycelium is happy.\n");
+    }
+}
+
 /* --- CORE ENGINE LOGIC --- */
 
 /**
@@ -138,6 +216,9 @@ void engage_defenses() {
     log_event("DEFENSES ENGAGED. SHARPENING ACORNS.");
 
     int threat_level = 10;
+    int cycle_count = 0;
+    char buffer[10];
+
     while (1) {
         // Clear screen (works on most terminals)
         printf("\033[H\033[J");
@@ -165,9 +246,21 @@ void engage_defenses() {
             printf("Fungal Network Messaging: ENCRYPTED ALERT SENT TO PILLOW FORT.\n");
         }
 
-        printf("\nMonitoring... (Ctrl+C to retreat to your pillow fort)\n");
+        printf("\nMonitoring... (Cycle %d/5)\n", cycle_count + 1);
         fflush(stdout);
         sleep(1);
+        cycle_count++;
+
+        if (cycle_count >= 5) {
+            printf("\n--- DEFENSIVE BREATHER ---\n");
+            printf("The Polish cows need a moment to reload. Continue monitoring? (y/n) > ");
+            if (fgets(buffer, sizeof(buffer), stdin) == NULL) break;
+            if (buffer[0] == 'n' || buffer[0] == 'N') {
+                printf("Retreating to the Command Center...\n");
+                break;
+            }
+            cycle_count = 0;
+        }
     }
 }
 
@@ -185,8 +278,9 @@ int authenticate_user() {
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
         if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+        command[strcspn(command, "\r\n")] = 0;
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        if (strcasecmp(command, "GLORY BE") == 0) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
@@ -209,15 +303,32 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\n--- COMMAND CENTER ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. VIEW HOLY SCROLLS\n");
+        printf("3. PILLOW FORT STATUS\n");
+        printf("4. PERFORM FUNGAL SCAN\n");
+        printf("5. EXIT (COWARDLY)\n");
+        printf("> ");
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
+        command[strcspn(command, "\r\n")] = 0; // Strip newline
+
+        if (strcasecmp(command, "1") == 0 || strcasecmp(command, "ENGAGE DEFENSES") == 0) {
+            engage_defenses();
+        } else if (strcasecmp(command, "2") == 0 || strcasecmp(command, "VIEW HOLY SCROLLS") == 0) {
+            view_holy_scrolls();
+        } else if (strcasecmp(command, "3") == 0 || strcasecmp(command, "PILLOW FORT STATUS") == 0) {
+            check_pillow_fort_status();
+        } else if (strcasecmp(command, "4") == 0 || strcasecmp(command, "PERFORM FUNGAL SCAN") == 0) {
+            perform_fungal_scan();
+        } else if (strcasecmp(command, "5") == 0 || strcasecmp(command, "EXIT") == 0 || strcasecmp(command, "COWARDLY") == 0) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        } else {
+            printf("Unknown command. The Polish cows look at you with confusion.\n");
+        }
     }
 
     return 0;
