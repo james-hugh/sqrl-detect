@@ -1,3 +1,4 @@
+#define _GNU_SOURCE
 /*
  * SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K)
  * Version: 0.69
@@ -12,6 +13,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -138,6 +140,7 @@ void engage_defenses() {
     log_event("DEFENSES ENGAGED. SHARPENING ACORNS.");
 
     int threat_level = 10;
+    int cycles = 0;
     while (1) {
         // Clear screen (works on most terminals)
         printf("\033[H\033[J");
@@ -145,6 +148,16 @@ void engage_defenses() {
         printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
         printf("PLATFORM: %s\n\n", PLATFORM);
 
+        if (cycles > 0 && cycles % 5 == 0) {
+            printf("--- AUTO-PAUSE: 5 SCANS COMPLETED ---\n");
+            printf("Continue monitoring? (Y/n) > ");
+            char choice[10];
+            if (fgets(choice, sizeof(choice), stdin) && (choice[0] == 'n' || choice[0] == 'N')) {
+                break;
+            }
+        }
+
+        cycles++;
         int change = (rand() % 31) - 15; // -15 to +15
         threat_level += change;
         if (threat_level < 0) threat_level = 0;
@@ -172,6 +185,29 @@ void engage_defenses() {
 }
 
 /**
+ * Reads and displays the holy scrolls of truth (logs).
+ */
+void view_holy_scrolls() {
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("\n[ERROR] The holy scrolls are missing. The squirrels must have eaten them.\n");
+    } else {
+        printf("\n--- THE HOLY SCROLLS OF TRUTH ---\n");
+        char line[256];
+        while (fgets(line, sizeof(line), fp)) {
+            printf("%s", line);
+        }
+        fclose(fp);
+        printf("--- END OF SCROLLS ---\n");
+    }
+    printf("\nPress Enter to return to the Command Center...");
+    char buffer[10];
+    if (fgets(buffer, sizeof(buffer), stdin)) {
+        /* User pressed enter */
+    }
+}
+
+/**
  * Handles user authentication via the sacred prayer.
  * @return 1 if authenticated, 0 otherwise.
  */
@@ -186,7 +222,7 @@ int authenticate_user() {
         printf("(%d/3) > ", prayer_count + 1);
         if (fgets(command, sizeof(command), stdin) == NULL) return 0;
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        if (strcasestr(command, "GLORY BE") != NULL) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
@@ -209,15 +245,24 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\n--- COMMAND CENTER ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. VIEW HOLY SCROLLS\n");
+        printf("3. EXIT (COWARDLY)\n");
+        printf("> ");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (strcasestr(command, "ENGAGE") || strcasestr(command, "1")) {
+            engage_defenses();
+        } else if (strcasestr(command, "VIEW") || strcasestr(command, "2")) {
+            view_holy_scrolls();
+        } else if (strcasestr(command, "EXIT") || strcasestr(command, "3")) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        } else {
+            printf("\nINVALID COMMAND. The Polish cows are confused.\n");
+        }
     }
 
     return 0;
