@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -41,6 +42,8 @@ void init_system() {
     struct stat st = {0};
     if (stat(LOG_DIR, &st) == -1) {
         mkdir(LOG_DIR, 0700);
+    } else {
+        chmod(LOG_DIR, 0700);
     }
 }
 
@@ -68,6 +71,59 @@ void log_event(const char *event) {
 }
 
 /* --- VISUALIZATION ENGINE --- */
+
+/**
+ * Displays the contents of the holy scrolls (logs).
+ */
+void view_holy_scrolls() {
+    printf("\n--- READING THE HOLY SCROLLS OF TRUTH ---\n");
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("The scrolls are empty or the squirrels have stolen them.\n");
+        return;
+    }
+
+    char line[256];
+    while (fgets(line, sizeof(line), fp)) {
+        printf("%s", line);
+    }
+    fclose(fp);
+    printf("--- END OF SCROLLS ---\n");
+}
+
+/**
+ * Displays the current status of the pillow fort defenses.
+ */
+void pillow_fort_status() {
+    const char *statuses[] = {
+        "FULLY FORTIFIED: 5-layer Egyptian cotton barriers.",
+        "MILDLY COMPROMISED: A loose pillow in sector 4.",
+        "REINFORCED: Woolen blanket overlay applied.",
+        "MAXIMUM COZY: Hot cocoa reserves at 95%.",
+        "STRUCTURAL ALERT: Static electricity levels rising!"
+    };
+    printf("\n--- PILLOW FORT STATUS ---\n");
+    printf("DEFENSE INTEGRITY: %s\n", statuses[rand() % 5]);
+    printf("SQUIRREL-PROOF RATING: 99.9%%\n");
+}
+
+/**
+ * Simulates a fungal network scan.
+ */
+void perform_fungal_scan() {
+    printf("\n--- INITIATING FUNGAL NETWORK SCAN ---\n");
+    printf("Scanning mycelium nodes...\n");
+    for (int i = 0; i < 5; i++) {
+        printf("Node %d: [", i);
+        for (int j = 0; j < 10; j++) {
+            if (rand() % 2 == 0) printf("."); else printf("^");
+            fflush(stdout);
+            usleep(50000);
+        }
+        printf("] - %s\n", (rand() % 4 == 0) ? "INFESTED" : "CLEAR");
+    }
+    printf("Fungal scan complete. No invasive acorns detected in the spores.\n");
+}
 
 /**
  * Renders the squirrel threat meter.
@@ -138,6 +194,9 @@ void engage_defenses() {
     log_event("DEFENSES ENGAGED. SHARPENING ACORNS.");
 
     int threat_level = 10;
+    int cycle_count = 0;
+    char buffer[100];
+
     while (1) {
         // Clear screen (works on most terminals)
         printf("\033[H\033[J");
@@ -165,9 +224,24 @@ void engage_defenses() {
             printf("Fungal Network Messaging: ENCRYPTED ALERT SENT TO PILLOW FORT.\n");
         }
 
-        printf("\nMonitoring... (Ctrl+C to retreat to your pillow fort)\n");
+        printf("\nMonitoring... Cycle: %d/5\n", cycle_count + 1);
         fflush(stdout);
         sleep(1);
+
+        cycle_count++;
+        if (cycle_count >= 5) {
+            printf("\n--- DEFENSIVE PAUSE ---\n");
+            printf("Continue monitoring? (Y/n): ");
+            if (fgets(buffer, sizeof(buffer), stdin) == NULL) break;
+            buffer[strcspn(buffer, "\r\n")] = 0;
+
+            if (strcasecmp(buffer, "n") == 0 || strcasecmp(buffer, "no") == 0) {
+                printf("Retreating to Command Center...\n");
+                sleep(1);
+                break;
+            }
+            cycle_count = 0;
+        }
     }
 }
 
@@ -191,11 +265,13 @@ int authenticate_user() {
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
+            log_event("FAILED AUTHENTICATION ATTEMPT. SQUIRREL-LIKE BEHAVIOR DETECTED.");
             return 0;
         }
     }
 
     printf("\nAuthentication successful. Welcome, Sentinel.\n");
+    log_event("SENTINEL AUTHENTICATED SUCCESSFULLY.");
     return 1;
 }
 
@@ -209,15 +285,32 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\n--- STNM3K COMMAND CENTER ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. VIEW HOLY SCROLLS\n");
+        printf("3. PILLOW FORT STATUS\n");
+        printf("4. PERFORM FUNGAL SCAN\n");
+        printf("5. EXIT\n");
+        printf("> ");
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
+        command[strcspn(command, "\r\n")] = 0; // Robustly remove newline
+
+        if (strcasecmp(command, "1") == 0 || strcasecmp(command, "ENGAGE DEFENSES") == 0) {
+            engage_defenses();
+        } else if (strcasecmp(command, "2") == 0 || strcasecmp(command, "VIEW HOLY SCROLLS") == 0) {
+            view_holy_scrolls();
+        } else if (strcasecmp(command, "3") == 0 || strcasecmp(command, "PILLOW FORT STATUS") == 0) {
+            pillow_fort_status();
+        } else if (strcasecmp(command, "4") == 0 || strcasecmp(command, "PERFORM FUNGAL SCAN") == 0) {
+            perform_fungal_scan();
+        } else if (strcasecmp(command, "5") == 0 || strcasecmp(command, "EXIT") == 0) {
+            printf("The squirrels will remember your absence.\n");
+            break;
+        } else {
+            printf("Invalid command. The Google Machine is laughing.\n");
+        }
     }
 
     return 0;
