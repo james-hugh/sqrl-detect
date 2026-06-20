@@ -17,6 +17,7 @@
 
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <fcntl.h>
 
 /* --- CONFIGURATION MACROS --- */
 #define VERSION "0.69"
@@ -42,6 +43,8 @@ void init_system() {
     if (stat(LOG_DIR, &st) == -1) {
         mkdir(LOG_DIR, 0700);
     }
+    // Enforce secure permissions even if it already exists
+    chmod(LOG_DIR, 0700);
 }
 
 /**
@@ -49,16 +52,24 @@ void init_system() {
  * @param event The event message to log.
  */
 void log_event(const char *event) {
-    FILE *fp = fopen(LOG_FILE, "a");
-    if (fp == NULL) {
+    // Open with O_CREAT and O_APPEND with mode 0600 to prevent race conditions
+    int fd = open(LOG_FILE, O_WRONLY | O_CREAT | O_APPEND, 0600);
+    if (fd == -1) {
         perror("Failed to open holy scrolls for writing");
+        return;
+    }
+
+    FILE *fp = fdopen(fd, "a");
+    if (fp == NULL) {
+        perror("Failed to fdopen holy scrolls");
+        close(fd);
         return;
     }
 
     time_t now = time(NULL);
     char *timestamp = ctime(&now);
     if (timestamp) {
-        timestamp[strlen(timestamp) - 1] = '\0'; // Remove trailing newline
+        timestamp[strcspn(timestamp, "\r\n")] = '\0'; // Robustly remove trailing newline
     } else {
         timestamp = "UNKNOWN TIME";
     }
@@ -186,16 +197,22 @@ int authenticate_user() {
         printf("(%d/3) > ", prayer_count + 1);
         if (fgets(command, sizeof(command), stdin) == NULL) return 0;
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        // Strip newline
+        command[strcspn(command, "\r\n")] = '\0';
+
+        // Check for exact match to prevent multiple "GLORY BE" on one line bypass
+        if (strcmp(command, "GLORY BE") == 0) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
+            log_event("Authentication failure: Incorrect prayer sequence.");
             return 0;
         }
     }
 
     printf("\nAuthentication successful. Welcome, Sentinel.\n");
+    log_event("Authentication successful for Sentinel.");
     return 1;
 }
 
