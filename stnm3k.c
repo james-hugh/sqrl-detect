@@ -9,9 +9,11 @@
  * using ASCII-based visualizations and random event generation.
  */
 
+#define _GNU_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -138,7 +140,9 @@ void engage_defenses() {
     log_event("DEFENSES ENGAGED. SHARPENING ACORNS.");
 
     int threat_level = 10;
+    int cycles = 0;
     while (1) {
+        cycles++;
         // Clear screen (works on most terminals)
         printf("\033[H\033[J");
 
@@ -165,9 +169,24 @@ void engage_defenses() {
             printf("Fungal Network Messaging: ENCRYPTED ALERT SENT TO PILLOW FORT.\n");
         }
 
-        printf("\nMonitoring... (Ctrl+C to retreat to your pillow fort)\n");
+        printf("\nMonitoring... (Cycle %d/5)\n", cycles);
         fflush(stdout);
         sleep(1);
+
+        if (cycles >= 5) {
+            char choice[10];
+            printf("\n--- AUTO-PAUSE: 5 CYCLES COMPLETE ---\n");
+            printf("Continue monitoring? (Y/n): ");
+            fflush(stdout);
+            if (fgets(choice, sizeof(choice), stdin) != NULL) {
+                if (choice[0] == 'n' || choice[0] == 'N') {
+                    printf("Returning to Command Center...\n");
+                    sleep(1);
+                    break;
+                }
+            }
+            cycles = 0;
+        }
     }
 }
 
@@ -186,7 +205,7 @@ int authenticate_user() {
         printf("(%d/3) > ", prayer_count + 1);
         if (fgets(command, sizeof(command), stdin) == NULL) return 0;
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        if (strcasestr(command, "GLORY BE") != NULL) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
@@ -209,15 +228,29 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\033[H\033[J");
+        printf("%s=== STNM3K COMMAND CENTER ===%s\n", YEL, RESET);
+        printf("Sentinel Status: %s[ACTIVE]%s\n\n", GRN, RESET);
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. EXIT (COWARDLY)\n");
+        printf("\n> ");
+        fflush(stdout);
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
+
+        // Remove newline for cleaner comparison
+        command[strcspn(command, "\r\n")] = 0;
+
+        if (strcasecmp(command, "1") == 0 || strcasestr(command, "ENGAGE") != NULL) {
+            engage_defenses();
+        } else if (strcasecmp(command, "2") == 0 || strcasestr(command, "EXIT") != NULL) {
+            printf("\nCowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        } else {
+            printf("\nUNKNOWN COMMAND. The Polish cows are confused.\n");
+            sleep(1);
+        }
     }
 
     return 0;
