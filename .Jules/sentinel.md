@@ -1,0 +1,4 @@
+## 2026-02-19 - Hardening Authentication and Audit Logging
+**Vulnerability:** Use of `strstr` for authentication allowed bypassing the "sacred prayer" by including the required string as a substring. Additionally, log files and directories were created with default system permissions, potentially exposing sensitive audit data.
+**Learning:** Simple string matching for authentication is prone to bypasses. Secure applications must use strict equality checks and explicitly enforce the principle of least privilege on all generated artifacts (logs, temp files).
+**Prevention:** Always use strict string comparison (`strcmp`) for authentication tokens. Explicitly set restrictive file permissions (e.g., `0600` for logs, `0700` for directories) during creation using `open` or `chmod`. Implement comprehensive audit logging for all authentication-related events.
