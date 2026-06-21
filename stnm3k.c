@@ -14,6 +14,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <fcntl.h>
 
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -34,37 +35,47 @@
 /* --- CORE SYSTEM UTILITIES --- */
 
 /**
- * Initializes the system by seeding the RNG and ensuring the log directory exists.
+ * Initializes the system by seeding the RNG and ensuring the log directory exists with secure permissions.
  */
 void init_system() {
     srand(time(NULL));
     struct stat st = {0};
     if (stat(LOG_DIR, &st) == -1) {
         mkdir(LOG_DIR, 0700);
+    } else {
+        chmod(LOG_DIR, 0700);
     }
 }
 
 /**
- * Logs a message to the holy scrolls of truth.
+ * Logs a message to the holy scrolls of truth with secure file permissions.
  * @param event The event message to log.
  */
 void log_event(const char *event) {
-    FILE *fp = fopen(LOG_FILE, "a");
-    if (fp == NULL) {
+    // Open with O_CREAT | O_APPEND | O_WRONLY and 0600 permissions (owner read/write only)
+    int fd = open(LOG_FILE, O_WRONLY | O_CREAT | O_APPEND, 0600);
+    if (fd == -1) {
         perror("Failed to open holy scrolls for writing");
+        return;
+    }
+
+    FILE *fp = fdopen(fd, "a");
+    if (fp == NULL) {
+        perror("Failed to associate stream with holy scrolls");
+        close(fd);
         return;
     }
 
     time_t now = time(NULL);
     char *timestamp = ctime(&now);
     if (timestamp) {
-        timestamp[strlen(timestamp) - 1] = '\0'; // Remove trailing newline
+        timestamp[strcspn(timestamp, "\r\n")] = '\0'; // Robust newline removal
     } else {
         timestamp = "UNKNOWN TIME";
     }
 
     fprintf(fp, "[%s] COCAINE-COW-LOG: %s\n", timestamp, event);
-    fclose(fp);
+    fclose(fp); // This also closes the underlying fd
 }
 
 /* --- VISUALIZATION ENGINE --- */
@@ -172,7 +183,7 @@ void engage_defenses() {
 }
 
 /**
- * Handles user authentication via the sacred prayer.
+ * Handles user authentication via the sacred prayer with audit logging and strict validation.
  * @return 1 if authenticated, 0 otherwise.
  */
 int authenticate_user() {
@@ -184,18 +195,26 @@ int authenticate_user() {
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
-        if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+        if (fgets(command, sizeof(command), stdin) == NULL) {
+            log_event("AUTHENTICATION FAILED: Input stream closed.");
+            return 0;
+        }
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        // Strip trailing newline for strict comparison
+        command[strcspn(command, "\r\n")] = '\0';
+
+        if (strcmp(command, "GLORY BE") == 0) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
             printf("The Polish cows are disappointed and the Google Machine is laughing at you.\n");
+            log_event("AUTHENTICATION FAILED: Incorrect prayer recitation.");
             return 0;
         }
     }
 
     printf("\nAuthentication successful. Welcome, Sentinel.\n");
+    log_event("AUTHENTICATION SUCCESSFUL: Sentinel access granted.");
     return 1;
 }
 
@@ -218,6 +237,7 @@ int main() {
         engage_defenses();
     } else {
         printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        log_event("USER EXITED: Cowardice detected.");
     }
 
     return 0;
