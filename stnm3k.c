@@ -1,3 +1,4 @@
+#define _GNU_SOURCE
 /*
  * SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K)
  * Version: 0.69
@@ -12,6 +13,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -30,6 +32,25 @@
 #define GRN "\x1B[32m"
 #define YEL "\x1B[33m"
 #define RESET "\x1B[0m"
+
+/* --- UI UTILITIES --- */
+
+/**
+ * Standardized screen clearing for a consistent UI feel.
+ */
+void clear_screen() {
+    printf("\033[H\033[J");
+}
+
+/**
+ * Prints the application header with consistent styling.
+ */
+void print_menu_header() {
+    printf("====================================================\n");
+    printf(" 🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 v%s \n", VERSION);
+    printf("      PLATFORM: %s \n", PLATFORM);
+    printf("====================================================\n\n");
+}
 
 /* --- CORE SYSTEM UTILITIES --- */
 
@@ -133,17 +154,15 @@ const char* get_random_threat() {
  * Enters the main monitoring loop.
  */
 void engage_defenses() {
-    printf("\n--- ENGAGING DEFENSES ---\n");
-    printf("GLORY BE! GLORY BE! GLORY BE!\n");
     log_event("DEFENSES ENGAGED. SHARPENING ACORNS.");
 
     int threat_level = 10;
-    while (1) {
-        // Clear screen (works on most terminals)
-        printf("\033[H\033[J");
+    int cycle_count = 0;
+    char response[10];
 
-        printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
-        printf("PLATFORM: %s\n\n", PLATFORM);
+    while (1) {
+        clear_screen();
+        print_menu_header();
 
         int change = (rand() % 31) - 15; // -15 to +15
         threat_level += change;
@@ -165,9 +184,22 @@ void engage_defenses() {
             printf("Fungal Network Messaging: ENCRYPTED ALERT SENT TO PILLOW FORT.\n");
         }
 
-        printf("\nMonitoring... (Ctrl+C to retreat to your pillow fort)\n");
+        printf("\nMonitoring... (Cycle %d)\n", ++cycle_count);
         fflush(stdout);
         sleep(1);
+
+        if (cycle_count % 5 == 0) {
+            printf("\n--- RECONNAISSANCE PAUSE ---\n");
+            printf("Continue monitoring? (Y/n): ");
+            fflush(stdout);
+            if (fgets(response, sizeof(response), stdin) != NULL) {
+                if (response[0] == 'n' || response[0] == 'N') {
+                    printf("Returning to Command Center...\n");
+                    sleep(1);
+                    break;
+                }
+            }
+        }
     }
 }
 
@@ -179,14 +211,16 @@ int authenticate_user() {
     char command[100];
     int prayer_count = 0;
 
-    printf("🖥️  STNM3K v%s INITIALIZED\n", VERSION);
-    printf("Recite \"GLORY BE\" three times to proceed.\n");
+    clear_screen();
+    print_menu_header();
+    printf("SYSTEM INITIALIZED. Recite \"GLORY BE\" three times to proceed.\n\n");
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
+        fflush(stdout);
         if (fgets(command, sizeof(command), stdin) == NULL) return 0;
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        if (strcasestr(command, "GLORY BE") != NULL) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
@@ -196,6 +230,9 @@ int authenticate_user() {
     }
 
     printf("\nAuthentication successful. Welcome, Sentinel.\n");
+    printf("Press Enter to access the Command Center...");
+    fflush(stdout);
+    getchar();
     return 1;
 }
 
@@ -209,15 +246,25 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        clear_screen();
+        print_menu_header();
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        printf("COMMAND CENTER:\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. EXIT (COWARDLY)\n");
+        printf("\nSelection > ");
+        fflush(stdout);
+
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
+
+        if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
+            engage_defenses();
+        } else {
+            printf("\nCowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            sleep(2);
+            break;
+        }
     }
 
     return 0;
