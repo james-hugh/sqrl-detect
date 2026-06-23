@@ -9,11 +9,14 @@
  * using ASCII-based visualizations and random event generation.
  */
 
+#define _GNU_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <time.h>
 #include <unistd.h>
+#include <fcntl.h>
 
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -34,6 +37,34 @@
 /* --- CORE SYSTEM UTILITIES --- */
 
 /**
+ * Clears the terminal screen using ANSI escape codes.
+ */
+void clear_screen() {
+    printf("\033[H\033[J");
+}
+
+/**
+ * Prints a stylized header for the Command Center.
+ */
+void print_menu_header() {
+    clear_screen();
+    printf("====================================================\n");
+    printf("  🖥️  STNM3K COMMAND CENTER - Version %s\n", VERSION);
+    printf("  Platform: %s\n", PLATFORM);
+    printf("====================================================\n\n");
+}
+
+/**
+ * Pauses execution until the user presses Enter.
+ */
+void wait_for_enter() {
+    printf("\nPress Enter to return to the Command Center...");
+    fflush(stdout);
+    int ch;
+    while ((ch = getchar()) != '\n' && ch != EOF);
+}
+
+/**
  * Initializes the system by seeding the RNG and ensuring the log directory exists.
  */
 void init_system() {
@@ -42,23 +73,31 @@ void init_system() {
     if (stat(LOG_DIR, &st) == -1) {
         mkdir(LOG_DIR, 0700);
     }
+    chmod(LOG_DIR, 0700);
 }
 
 /**
- * Logs a message to the holy scrolls of truth.
+ * Logs a message to the holy scrolls of truth using secure file creation.
  * @param event The event message to log.
  */
 void log_event(const char *event) {
-    FILE *fp = fopen(LOG_FILE, "a");
+    int fd = open(LOG_FILE, O_WRONLY | O_CREAT | O_APPEND, 0600);
+    if (fd == -1) {
+        perror("Failed to open holy scrolls");
+        return;
+    }
+
+    FILE *fp = fdopen(fd, "a");
     if (fp == NULL) {
-        perror("Failed to open holy scrolls for writing");
+        perror("Failed to associate stream with holy scrolls");
+        close(fd);
         return;
     }
 
     time_t now = time(NULL);
     char *timestamp = ctime(&now);
     if (timestamp) {
-        timestamp[strlen(timestamp) - 1] = '\0'; // Remove trailing newline
+        timestamp[strcspn(timestamp, "\r\n")] = '\0'; // Remove trailing newline
     } else {
         timestamp = "UNKNOWN TIME";
     }
@@ -113,6 +152,70 @@ void print_graph_of_chaos() {
 /* --- CORE ENGINE LOGIC --- */
 
 /**
+ * Displays the most recent entries from the holy scrolls.
+ */
+void view_holy_scrolls() {
+    print_menu_header();
+    printf("--- VIEWING HOLY SCROLLS OF TRUTH ---\n\n");
+
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("The scrolls are empty. No sins have been recorded yet.\n");
+    } else {
+        char line[256];
+        int count = 0;
+        while (fgets(line, sizeof(line), fp) && count < 20) {
+            printf("%s", line);
+            count++;
+        }
+        fclose(fp);
+    }
+    wait_for_enter();
+}
+
+/**
+ * Displays the current status of the sentinel's pillow fort.
+ */
+void pillow_fort_status() {
+    print_menu_header();
+    printf("--- PILLOW FORT STATUS ---\n\n");
+
+    const char* health[] = {"STABLE", "FLUFFY", "FORTIFIED", "IMPREGNABLE", "SLIGHTLY DAMP"};
+    const char* snacks[] = {"Cheetos", "Mountain Dew", "Acorn Jam", "Polish Cow Milk"};
+
+    printf("Structural Integrity: [%s]\n", health[rand() % 5]);
+    printf("Snack Reserves: %s\n", snacks[rand() % 4]);
+    printf("Squirrel Proximity: %d meters\n", rand() % 100);
+    printf("Cocaine Cow Readiness: %d%%\n", 80 + (rand() % 21));
+
+    wait_for_enter();
+}
+
+/**
+ * Simulates a fungal network scan for local squirrels.
+ */
+void perform_fungal_scan() {
+    print_menu_header();
+    printf("--- PERFORMING FUNGAL SCAN ---\n");
+    printf("Scanning imaginary mushroom network for WiFi acorns...\n\n");
+
+    for (int i = 0; i < 3; i++) {
+        printf("  [ SCANNING %.*s ]\n", i + 1, "...");
+        fflush(stdout);
+        usleep(500000);
+    }
+
+    printf("\nScan Complete. Results:\n");
+    printf("  .  *  .  _  .  *\n");
+    printf(" *  (_/ \\_)  .  _\n");
+    printf("  .  / _ \\  *  (_)\n");
+    printf(" _  (_____)  .  /\n");
+    printf("\nFungal spores indicate: %d suspicious rodents in vicinity.\n", rand() % 5);
+
+    wait_for_enter();
+}
+
+/**
  * Returns a random threat message for the paranoid user.
  */
 const char* get_random_threat() {
@@ -133,17 +236,17 @@ const char* get_random_threat() {
  * Enters the main monitoring loop.
  */
 void engage_defenses() {
-    printf("\n--- ENGAGING DEFENSES ---\n");
-    printf("GLORY BE! GLORY BE! GLORY BE!\n");
     log_event("DEFENSES ENGAGED. SHARPENING ACORNS.");
 
     int threat_level = 10;
-    while (1) {
-        // Clear screen (works on most terminals)
-        printf("\033[H\033[J");
+    int cycles = 0;
+    char buffer[10];
 
+    while (1) {
+        clear_screen();
         printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
         printf("PLATFORM: %s\n\n", PLATFORM);
+        printf("GLORY BE! GLORY BE! GLORY BE!\n\n");
 
         int change = (rand() % 31) - 15; // -15 to +15
         threat_level += change;
@@ -165,9 +268,18 @@ void engage_defenses() {
             printf("Fungal Network Messaging: ENCRYPTED ALERT SENT TO PILLOW FORT.\n");
         }
 
-        printf("\nMonitoring... (Ctrl+C to retreat to your pillow fort)\n");
+        printf("\nMonitoring... (Cycle %d/5)\n", cycles + 1);
         fflush(stdout);
         sleep(1);
+
+        cycles++;
+        if (cycles >= 5) {
+            printf("\nPause for reflection. Continue monitoring? (y/n): ");
+            fflush(stdout);
+            if (fgets(buffer, sizeof(buffer), stdin) == NULL) break;
+            if (buffer[0] == 'n' || buffer[0] == 'N') break;
+            cycles = 0;
+        }
     }
 }
 
@@ -208,16 +320,37 @@ int main() {
         return 1;
     }
 
-    char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    wait_for_enter();
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+    char command[100];
+    while (1) {
+        print_menu_header();
+        printf("What is your command, Sentinel?\n\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. VIEW HOLY SCROLLS\n");
+        printf("3. PILLOW FORT STATUS\n");
+        printf("4. PERFORM FUNGAL SCAN\n");
+        printf("5. EXIT\n\n");
+        printf("> ");
+
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
+        command[strcspn(command, "\r\n")] = 0; // Strip newline
+
+        if (strcasestr(command, "ENGAGE DEFENSES") || strcmp(command, "1") == 0) {
+            engage_defenses();
+        } else if (strcasestr(command, "VIEW HOLY SCROLLS") || strcmp(command, "2") == 0) {
+            view_holy_scrolls();
+        } else if (strcasestr(command, "PILLOW FORT STATUS") || strcmp(command, "3") == 0) {
+            pillow_fort_status();
+        } else if (strcasestr(command, "PERFORM FUNGAL SCAN") || strcmp(command, "4") == 0) {
+            perform_fungal_scan();
+        } else if (strcasestr(command, "EXIT") || strcmp(command, "5") == 0) {
+            printf("\nRetreating to the pillow fort. The cows are watching you...\n");
+            break;
+        } else {
+            printf("\nUnknown command. The Google Machine is confused.\n");
+            sleep(1);
+        }
     }
 
     return 0;
