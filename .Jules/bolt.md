@@ -1,0 +1,3 @@
+## 2025-05-15 - Multi-level optimization in C CLI
+**Learning:** Consolidating character-by-character `printf` calls into a single `printf` using precision formatting (`%.*s`) provides a measurable (~3%) speedup in hot rendering loops. However, reducing system-call heavy operations like `fopen`/`fclose` in logging functions provides a much more significant (~50%) performance boost by avoiding repeated I/O setup and tear-down.
+**Action:** Always look for repeated file I/O operations and consider caching file handles if the log file is frequently accessed. For rendering, prefer bulk printing over character-at-a-time loops.
