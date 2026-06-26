@@ -9,9 +9,11 @@
  * using ASCII-based visualizations and random event generation.
  */
 
+#define _GNU_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -42,6 +44,79 @@ void init_system() {
     if (stat(LOG_DIR, &st) == -1) {
         mkdir(LOG_DIR, 0700);
     }
+}
+
+/**
+ * Performs a simulated fungal network scan.
+ */
+void perform_fungal_scan() {
+    printf("\n--- INITIATING MYCELIUM NETWORK SCAN ---\n");
+    printf("       _  _ \n");
+    printf("      ( \\/ )\n");
+    printf("   .---')  ('---.\n");
+    printf("  /    / /\\ \\    \\\n");
+    printf(" /    / /  \\ \\    \\\n");
+    printf(" `---' /    \\ `---'\n");
+    printf("      (      )\n");
+    printf("       `----'\n");
+    printf("Scanning fungal nodes...\n");
+    sleep(2);
+
+    const char* results[] = {
+        "All Clear: Mycelium is healthy.",
+        "Mildew detected in local subnet!",
+        "Truffle found: Encryption strength increased.",
+        "Spores spreading: Network reach expanded.",
+        "Warning: Parasitic fungus attempting bypass!"
+    };
+    printf("RESULT: %s\n", results[rand() % 5]);
+    printf("Press Enter to return...");
+    fflush(stdout);
+    char buffer[100];
+    fgets(buffer, sizeof(buffer), stdin);
+}
+
+/**
+ * Checks the status of the pillow fort.
+ */
+void pillow_fort_status() {
+    printf("\n--- PILLOW FORT STATUS REPORT ---\n");
+    int integrity = 80 + (rand() % 21);
+    int snacks = rand() % 100;
+    int compression = rand() % 50;
+
+    printf("Structural Integrity: %d%%\n", integrity);
+    printf("Snack Reserves: %d%%\n", snacks);
+    printf("Cushion Compression: %d%%\n", compression);
+
+    if (integrity < 90) printf("WARNING: Re-stacking recommended.\n");
+    if (snacks < 20) printf("CRITICAL: Snack run required immediately!\n");
+
+    printf("\nPress Enter to return...");
+    fflush(stdout);
+    char buffer[100];
+    fgets(buffer, sizeof(buffer), stdin);
+}
+
+/**
+ * Displays the holy scrolls of truth.
+ */
+void view_holy_scrolls() {
+    printf("\n--- READING THE HOLY SCROLLS OF TRUTH ---\n");
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("The scrolls are empty or yet to be written.\n");
+    } else {
+        char line[256];
+        while (fgets(line, sizeof(line), fp)) {
+            printf("%s", line);
+        }
+        fclose(fp);
+    }
+    printf("\nPress Enter to return...");
+    fflush(stdout);
+    char buffer[100];
+    fgets(buffer, sizeof(buffer), stdin);
 }
 
 /**
@@ -107,7 +182,7 @@ void print_graph_of_chaos() {
         }
         printf("\n");
     }
-    printf("   +-------------------- (Acorns/sec)\n");
+    printf("              +-------------------- (Acorns/sec)\n");
 }
 
 /* --- CORE ENGINE LOGIC --- */
@@ -138,6 +213,9 @@ void engage_defenses() {
     log_event("DEFENSES ENGAGED. SHARPENING ACORNS.");
 
     int threat_level = 10;
+    int iterations = 0;
+    char buffer[100];
+
     while (1) {
         // Clear screen (works on most terminals)
         printf("\033[H\033[J");
@@ -165,7 +243,16 @@ void engage_defenses() {
             printf("Fungal Network Messaging: ENCRYPTED ALERT SENT TO PILLOW FORT.\n");
         }
 
-        printf("\nMonitoring... (Ctrl+C to retreat to your pillow fort)\n");
+        iterations++;
+        if (iterations % 10 == 0) {
+            printf("\nSession paused. [C]ontinue monitoring or [R]eturn to Command Center? ");
+            fflush(stdout);
+            if (fgets(buffer, sizeof(buffer), stdin) == NULL) break;
+            // Precise matching: 'R' as first char or 'RETURN' keyword
+            if (buffer[0] == 'R' || buffer[0] == 'r' || strcasestr(buffer, "RETURN") != NULL) break;
+        }
+
+        printf("\nMonitoring... (Next pause in %d seconds)\n", 10 - (iterations % 10));
         fflush(stdout);
         sleep(1);
     }
@@ -184,9 +271,10 @@ int authenticate_user() {
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
+        fflush(stdout);
         if (fgets(command, sizeof(command), stdin) == NULL) return 0;
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        if (strcasestr(command, "GLORY BE") != NULL) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
@@ -196,6 +284,9 @@ int authenticate_user() {
     }
 
     printf("\nAuthentication successful. Welcome, Sentinel.\n");
+    printf("Press Enter to enter the Command Center...");
+    fflush(stdout);
+    fgets(command, sizeof(command), stdin);
     return 1;
 }
 
@@ -209,15 +300,37 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\033[H\033[J");
+        printf("--- STNM3K COMMAND CENTER ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. PERFORM FUNGAL SCAN\n");
+        printf("3. PILLOW FORT STATUS\n");
+        printf("4. VIEW HOLY SCROLLS\n");
+        printf("5. EXIT (COWARDLY)\n");
+        printf("> ");
+        fflush(stdout);
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
+
+        // Strip newline for cleaner matching
+        command[strcspn(command, "\n")] = 0;
+
+        if (strcmp(command, "1") == 0 || strcasestr(command, "ENGAGE") != NULL) {
+            engage_defenses();
+        } else if (strcmp(command, "2") == 0 || strcasestr(command, "FUNGAL") != NULL) {
+            perform_fungal_scan();
+        } else if (strcmp(command, "3") == 0 || strcasestr(command, "FORT") != NULL) {
+            pillow_fort_status();
+        } else if (strcmp(command, "4") == 0 || strcasestr(command, "SCROLLS") != NULL) {
+            view_holy_scrolls();
+        } else if (strcmp(command, "5") == 0 || strcasestr(command, "EXIT") != NULL) {
+            printf("Cowardice detected. The squirrels have already won.\n");
+            break;
+        } else {
+            printf("Unknown command. The Google Machine is confused.\n");
+            sleep(1);
+        }
     }
 
     return 0;
