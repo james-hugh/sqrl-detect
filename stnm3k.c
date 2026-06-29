@@ -9,11 +9,14 @@
  * using ASCII-based visualizations and random event generation.
  */
 
+#define _GNU_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <time.h>
 #include <unistd.h>
+#include <fcntl.h>
 
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -32,6 +35,24 @@
 #define RESET "\x1B[0m"
 
 /* --- CORE SYSTEM UTILITIES --- */
+
+/**
+ * Clears the terminal screen.
+ */
+void clear_screen() {
+    printf("\033[H\033[J");
+}
+
+/**
+ * Waits for the user to press Enter.
+ */
+void wait_for_enter() {
+    printf("\nPress Enter to return to the Command Center...");
+    char buffer[10];
+    if (fgets(buffer, sizeof(buffer), stdin)) {
+        // Just waiting for user input
+    }
+}
 
 /**
  * Initializes the system by seeding the RNG and ensuring the log directory exists.
@@ -65,6 +86,70 @@ void log_event(const char *event) {
 
     fprintf(fp, "[%s] COCAINE-COW-LOG: %s\n", timestamp, event);
     fclose(fp);
+}
+
+/**
+ * Displays the holy scrolls of truth (logs).
+ */
+void view_holy_scrolls() {
+    clear_screen();
+    printf("--- THE HOLY SCROLLS OF TRUTH ---\n\n");
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("The scrolls are empty or yet to be written. The squirrels are still hidden.\n");
+    } else {
+        char line[256];
+        while (fgets(line, sizeof(line), fp)) {
+            printf("%s", line);
+        }
+        fclose(fp);
+    }
+    wait_for_enter();
+}
+
+/**
+ * Reports the current status of the Sentinel's pillow fort.
+ */
+void pillow_fort_status() {
+    clear_screen();
+    printf("--- PILLOW FORT COMMAND CENTER STATUS ---\n\n");
+    printf("Structural Integrity: %d%%\n", 80 + (rand() % 21));
+    printf("Cushion Compression: %d%%\n", rand() % 30);
+    printf("Snack Reserves: %s\n", (rand() % 2) ? "ADEQUATE" : "CRITICAL (NEED MORE CHEETOS)");
+    printf("Blanket Shielding: %s\n", (rand() % 2) ? "OPERATIONAL" : "THINNING IN SECTOR 4");
+    wait_for_enter();
+}
+
+/**
+ * Simulates a scan of the Mycelium Network for fungal-based threats.
+ */
+void perform_fungal_scan() {
+    clear_screen();
+    printf("--- INITIATING MYCELIUM NETWORK SCAN ---\n");
+    printf("Scanning for spore-based packet injection...\n\n");
+
+    const char* fungal_art =
+        "    .----.   \n"
+        "   /      \\  \n"
+        "  |  () () | \n"
+        "   \\      /  \n"
+        "    '----'   \n";
+    printf("%s\n", fungal_art);
+
+    sleep(1);
+    printf("Detecting mycelial growth...\n");
+    sleep(1);
+
+    int result = rand() % 3;
+    if (result == 0) {
+        printf(GRN "RESULT: All Clear. The mushroom network is pure.\n" RESET);
+    } else if (result == 1) {
+        printf(YEL "RESULT: Mildev detected in the secondary spores.\n" RESET);
+    } else {
+        printf(RED "RESULT: TOXIC SPORE OVERLOAD! REBOOT PILLOW FORT!\n" RESET);
+    }
+
+    wait_for_enter();
 }
 
 /* --- VISUALIZATION ENGINE --- */
@@ -139,8 +224,7 @@ void engage_defenses() {
 
     int threat_level = 10;
     while (1) {
-        // Clear screen (works on most terminals)
-        printf("\033[H\033[J");
+        clear_screen();
 
         printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
         printf("PLATFORM: %s\n\n", PLATFORM);
@@ -199,6 +283,26 @@ int authenticate_user() {
     return 1;
 }
 
+/**
+ * Checks if a command matches an option based on numeric or keyword match.
+ * @param input The user input string.
+ * @param option_num The numeric string representing the option (e.g. "1").
+ * @param keyword The keyword string representing the option.
+ * @return 1 if matched, 0 otherwise.
+ */
+int command_match(const char *input, const char *option_num, const char *keyword) {
+    // Check for exact numeric match (ignoring newline)
+    if (strncmp(input, option_num, strlen(option_num)) == 0 &&
+       (input[strlen(option_num)] == '\n' || input[strlen(option_num)] == '\0')) {
+        return 1;
+    }
+    // Check for keyword match
+    if (strcasestr(input, keyword) != NULL) {
+        return 1;
+    }
+    return 0;
+}
+
 /* --- MAIN ENTRY POINT --- */
 
 int main() {
@@ -209,15 +313,32 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        clear_screen();
+        printf("--- STNM3K COMMAND CENTER ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. VIEW HOLY SCROLLS OF TRUTH\n");
+        printf("3. PILLOW FORT STATUS\n");
+        printf("4. PERFORM FUNGAL SCAN\n");
+        printf("5. EXIT (COWARDLY)\n");
+        printf("> ");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (command_match(command, "1", "ENGAGE DEFENSES")) {
+            engage_defenses();
+        } else if (command_match(command, "2", "VIEW HOLY SCROLLS")) {
+            view_holy_scrolls();
+        } else if (command_match(command, "3", "PILLOW FORT STATUS")) {
+            pillow_fort_status();
+        } else if (command_match(command, "4", "PERFORM FUNGAL SCAN")) {
+            perform_fungal_scan();
+        } else if (command_match(command, "5", "EXIT")) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        } else {
+            printf("Unknown command. The Polish cows are confused.\n");
+            sleep(1);
+        }
     }
 
     return 0;
