@@ -14,6 +14,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <fcntl.h>
 
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -42,6 +43,8 @@ void init_system() {
     if (stat(LOG_DIR, &st) == -1) {
         mkdir(LOG_DIR, 0700);
     }
+    // Explicitly enforce restricted permissions on the log directory
+    chmod(LOG_DIR, 0700);
 }
 
 /**
@@ -49,22 +52,33 @@ void init_system() {
  * @param event The event message to log.
  */
 void log_event(const char *event) {
-    FILE *fp = fopen(LOG_FILE, "a");
-    if (fp == NULL) {
+    // Open with O_CREAT and explicit mode 0600 to ensure restricted access
+    int fd = open(LOG_FILE, O_WRONLY | O_CREAT | O_APPEND, 0600);
+    if (fd == -1) {
         perror("Failed to open holy scrolls for writing");
         return;
     }
 
+    // Double-check permissions on existing files
+    fchmod(fd, 0600);
+
+    FILE *fp = fdopen(fd, "a");
+    if (fp == NULL) {
+        perror("Failed to convert file descriptor to stream");
+        close(fd);
+        return;
+    }
+
     time_t now = time(NULL);
-    char *timestamp = ctime(&now);
-    if (timestamp) {
+    char timestamp[26];
+    if (ctime_r(&now, timestamp)) {
         timestamp[strlen(timestamp) - 1] = '\0'; // Remove trailing newline
     } else {
-        timestamp = "UNKNOWN TIME";
+        strncpy(timestamp, "UNKNOWN TIME", sizeof(timestamp));
     }
 
     fprintf(fp, "[%s] COCAINE-COW-LOG: %s\n", timestamp, event);
-    fclose(fp);
+    fclose(fp); // This also closes fd
 }
 
 /* --- VISUALIZATION ENGINE --- */
