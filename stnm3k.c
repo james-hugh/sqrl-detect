@@ -9,14 +9,38 @@
  * using ASCII-based visualizations and random event generation.
  */
 
+#define _GNU_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <time.h>
 #include <unistd.h>
+#include <fcntl.h>
+#include <errno.h>
+#include <signal.h>
 
 #include <sys/stat.h>
 #include <sys/types.h>
+
+/* --- SYSTEM STATE --- */
+struct system_state {
+    int cow_stimulation;    /* 1-10 level */
+    int acorns_intercepted;
+    int fort_integrity;     /* 0-100 */
+};
+
+static struct system_state state = {5, 0, 100};
+
+static volatile sig_atomic_t keep_monitoring = 1;
+
+/**
+ * Signal handler to gracefully exit the monitoring loop.
+ */
+void handle_sigint(int sig) {
+    (void)sig;
+    keep_monitoring = 0;
+}
 
 /* --- CONFIGURATION MACROS --- */
 #define VERSION "0.69"
@@ -45,22 +69,34 @@ void init_system() {
 }
 
 /**
- * Logs a message to the holy scrolls of truth.
+ * Logs a message to the holy scrolls of truth with strict permissions.
  * @param event The event message to log.
  */
 void log_event(const char *event) {
-    FILE *fp = fopen(LOG_FILE, "a");
-    if (fp == NULL) {
+    int fd = open(LOG_FILE, O_WRONLY | O_CREAT | O_APPEND, 0600);
+    if (fd == -1) {
         perror("Failed to open holy scrolls for writing");
         return;
     }
 
+    // Ensure permissions are strictly 0600 regardless of umask
+    if (fchmod(fd, 0600) == -1) {
+        perror("Failed to set secure permissions on holy scrolls");
+    }
+
+    FILE *fp = fdopen(fd, "a");
+    if (fp == NULL) {
+        perror("Failed to convert file descriptor to stream");
+        close(fd);
+        return;
+    }
+
     time_t now = time(NULL);
-    char *timestamp = ctime(&now);
-    if (timestamp) {
+    char timestamp[26];
+    if (ctime_r(&now, timestamp)) {
         timestamp[strlen(timestamp) - 1] = '\0'; // Remove trailing newline
     } else {
-        timestamp = "UNKNOWN TIME";
+        strncpy(timestamp, "UNKNOWN TIME", sizeof(timestamp));
     }
 
     fprintf(fp, "[%s] COCAINE-COW-LOG: %s\n", timestamp, event);
@@ -93,13 +129,13 @@ void print_threat_meter(int level) {
 }
 
 /**
- * Renders the GUI graph of chaos.
+ * Renders the GUI graph of chaos with precise alignment.
  */
 void print_graph_of_chaos() {
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
         int val = rand() % 20;
-        printf("%2d |", val);
+        printf("%13d |", val);
         for (int j = 0; j < val; j++) {
             if (val > 15) printf("X");
             else if (val > 8) printf("*");
@@ -107,16 +143,17 @@ void print_graph_of_chaos() {
         }
         printf("\n");
     }
-    printf("   +-------------------- (Acorns/sec)\n");
+    printf("              +-------------------- (Acorns/sec)\n");
 }
 
 /* --- CORE ENGINE LOGIC --- */
 
 /**
  * Returns a random threat message for the paranoid user.
+ * Optimized with static storage.
  */
 const char* get_random_threat() {
-    const char* threats[] = {
+    static const char* threats[] = {
         "WiFi Acorn detected in sector 7!",
         "Bush-based spy spotted near router!",
         "Talibani rodent infiltrating sacred machine!",
@@ -130,22 +167,92 @@ const char* get_random_threat() {
 }
 
 /**
+ * Allows the user to ration cocaine for the Polish cows.
+ */
+void ration_cocaine() {
+    char input[10];
+    printf("\n--- COCAINE RATIONING CENTER ---\n");
+    printf("Current Cow Stimulation Level: %d/10\n", state.cow_stimulation);
+    printf("Enter new level (1-10): ");
+    if (fgets(input, sizeof(input), stdin)) {
+        int level = atoi(input);
+        if (level >= 1 && level <= 10) {
+            state.cow_stimulation = level;
+            printf("Stimulation level set to %d. The cows are noticeably %s.\n",
+                   level, level > 7 ? "VIBRATING" : "calmer");
+            log_event("Cocaine rations adjusted.");
+        } else {
+            printf("INVALID RATION. The cows are confused.\n");
+        }
+    }
+}
+
+/**
+ * Reads and displays the holy scrolls of truth.
+ */
+void view_holy_scrolls() {
+    printf("\n--- READING THE HOLY SCROLLS OF TRUTH ---\n");
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        if (errno == ENOENT) {
+            printf("The scrolls are empty. No truth has been recorded yet.\n");
+        } else {
+            perror("Failed to open holy scrolls");
+        }
+        return;
+    }
+
+    char line[256];
+    int lines_found = 0;
+    while (fgets(line, sizeof(line), fp)) {
+        printf("%s", line);
+        lines_found++;
+    }
+    fclose(fp);
+
+    if (lines_found == 0) {
+        printf("The scrolls are blank. The squirrels are winning in silence.\n");
+    }
+}
+
+/**
+ * Displays the status of the pillow fort command center.
+ */
+void pillow_fort_status() {
+    printf("\n--- PILLOW FORT COMMAND CENTER STATUS ---\n");
+    printf("Fort Integrity: %d%%\n", state.fort_integrity);
+    printf("Acorns Intercepted: %d\n", state.acorns_intercepted);
+    printf("Cow Stimulation Level: %d/10\n", state.cow_stimulation);
+    printf("System Status: %s\n", state.fort_integrity > 50 ? GRN "SECURE" RESET : RED "COMPROMISED" RESET);
+}
+
+/**
  * Enters the main monitoring loop.
  */
 void engage_defenses() {
+    struct sigaction sa;
+    sa.sa_handler = handle_sigint;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;
+    sigaction(SIGINT, &sa, NULL);
+
+    keep_monitoring = 1;
     printf("\n--- ENGAGING DEFENSES ---\n");
     printf("GLORY BE! GLORY BE! GLORY BE!\n");
     log_event("DEFENSES ENGAGED. SHARPENING ACORNS.");
+    sleep(1);
 
     int threat_level = 10;
-    while (1) {
+    while (keep_monitoring) {
         // Clear screen (works on most terminals)
         printf("\033[H\033[J");
 
         printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
         printf("PLATFORM: %s\n\n", PLATFORM);
 
-        int change = (rand() % 31) - 15; // -15 to +15
+        // Volatility depends on cow stimulation
+        int range = 10 + state.cow_stimulation * 4;
+        int change = (rand() % range) - (range / 2);
         threat_level += change;
         if (threat_level < 0) threat_level = 0;
         if (threat_level > 100) threat_level = 100;
@@ -155,6 +262,7 @@ void engage_defenses() {
         print_graph_of_chaos();
 
         if (threat_level > 70) {
+            state.acorns_intercepted++;
             const char* threat = get_random_threat();
             const char* alert_name = (threat_level > 85) ? "RED SQUIRREL ALERT" : "YELLOW ACORN ALERT";
             const char* alert_color = (threat_level > 85) ? RED : YEL;
@@ -165,10 +273,20 @@ void engage_defenses() {
             printf("Fungal Network Messaging: ENCRYPTED ALERT SENT TO PILLOW FORT.\n");
         }
 
-        printf("\nMonitoring... (Ctrl+C to retreat to your pillow fort)\n");
+        printf("\nMonitoring... (Ctrl+C to retreat to main menu)\n");
+        printf("Cow Stimulation: %d/10 | Acorns: %d\n", state.cow_stimulation, state.acorns_intercepted);
         fflush(stdout);
-        sleep(1);
+
+        // Speed depends on cow stimulation
+        usleep(2000000 / state.cow_stimulation);
     }
+
+    // Restore default SIGINT handler
+    sa.sa_handler = SIG_DFL;
+    sigaction(SIGINT, &sa, NULL);
+    printf("\nRetreating to pillow fort (main menu)...\n");
+    log_event("DEFENSES DISENGAGED. RETREATING TO PILLOW FORT.");
+    sleep(1);
 }
 
 /**
@@ -184,9 +302,10 @@ int authenticate_user() {
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
+        fflush(stdout);
         if (fgets(command, sizeof(command), stdin) == NULL) return 0;
 
-        if (strstr(command, "GLORY BE") != NULL) {
+        if (strcasestr(command, "GLORY BE") != NULL) {
             prayer_count++;
         } else {
             printf("\nINCORRECT PRAYER.\n");
@@ -209,15 +328,31 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\n--- MAIN MENU ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. RATION COCAINE\n");
+        printf("3. VIEW HOLY SCROLLS\n");
+        printf("4. PILLOW FORT STATUS\n");
+        printf("5. EXIT (COWARDLY)\n");
+        printf("> ");
+        fflush(stdout);
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (strcasestr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
+            engage_defenses();
+        } else if (strcasestr(command, "RATION COCAINE") != NULL || strstr(command, "2") != NULL) {
+            ration_cocaine();
+        } else if (strcasestr(command, "VIEW HOLY SCROLLS") != NULL || strstr(command, "3") != NULL) {
+            view_holy_scrolls();
+        } else if (strcasestr(command, "PILLOW FORT STATUS") != NULL || strstr(command, "4") != NULL) {
+            pillow_fort_status();
+        } else if (strcasestr(command, "EXIT") != NULL || strstr(command, "5") != NULL) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        } else {
+            printf("Invalid command. The Polish cows are judging you.\n");
+        }
     }
 
     return 0;
