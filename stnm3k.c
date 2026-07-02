@@ -96,14 +96,23 @@ void print_threat_meter(int level) {
  * Renders the GUI graph of chaos.
  */
 void print_graph_of_chaos() {
+    static const char xs[] = "XXXXXXXXXXXXXXXXXXXX";
+    static const char stars[] = "********************";
+    static const char dots[] = "....................";
+
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
         int val = rand() % 20;
         printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
+
+        /* Optimized rendering: Use a single printf with precision instead of
+           character-by-character calls to reduce I/O overhead. */
+        if (val > 15) {
+            printf("%.*s", val, xs);
+        } else if (val > 8) {
+            printf("%.*s", val, stars);
+        } else if (val > 0) {
+            printf("%.*s", val, dots);
         }
         printf("\n");
     }
