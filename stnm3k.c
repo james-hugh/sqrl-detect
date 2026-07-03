@@ -14,9 +14,29 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <signal.h>
 
 #include <sys/stat.h>
 #include <sys/types.h>
+
+/* --- SYSTEM STATE --- */
+typedef struct {
+    int cow_stimulation;
+    int acorns_intercepted;
+    int fort_integrity;
+} SystemState;
+
+SystemState system_state;
+
+volatile sig_atomic_t keep_running = 1;
+
+/**
+ * Signal handler for SIGINT to gracefully exit the monitoring loop.
+ */
+void handle_sigint(int sig) {
+    (void)sig;
+    keep_running = 0;
+}
 
 /* --- CONFIGURATION MACROS --- */
 #define VERSION "0.69"
@@ -42,6 +62,9 @@ void init_system() {
     if (stat(LOG_DIR, &st) == -1) {
         mkdir(LOG_DIR, 0700);
     }
+    system_state.cow_stimulation = 5;
+    system_state.acorns_intercepted = 0;
+    system_state.fort_integrity = 100;
 }
 
 /**
@@ -65,6 +88,48 @@ void log_event(const char *event) {
 
     fprintf(fp, "[%s] COCAINE-COW-LOG: %s\n", timestamp, event);
     fclose(fp);
+}
+
+/**
+ * Displays the contents of the holy scrolls of truth.
+ */
+void view_holy_scrolls() {
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("\nThe holy scrolls are empty. The squirrels have been quiet... too quiet.\n");
+        return;
+    }
+
+    printf("\n--- HOLY SCROLLS OF TRUTH ---\n");
+    char line[256];
+    while (fgets(line, sizeof(line), fp)) {
+        printf("%s", line);
+    }
+    printf("--- END OF SCROLLS ---\n");
+    fclose(fp);
+}
+
+/**
+ * Allows the user to configure the intensity of cow stimulation.
+ */
+void configure_cow_stimulation() {
+    char input[10];
+    printf("\n--- CONFIGURE COW STIMULATION ---\n");
+    printf("Current Level: %d/10\n", system_state.cow_stimulation);
+    printf("Enter new level (1-10): ");
+
+    if (fgets(input, sizeof(input), stdin) == NULL) return;
+    int new_level = atoi(input);
+
+    if (new_level < 1 || new_level > 10) {
+        printf("INVALID STIMULATION LEVEL. The cows require precise dosing!\n");
+    } else {
+        system_state.cow_stimulation = new_level;
+        printf("Cow stimulation set to %d. ", new_level);
+        if (new_level > 8) printf("THEY ARE RUNNING SO FAST.\n");
+        else if (new_level < 3) printf("They are nearly asleep. Vigilance is low.\n");
+        else printf("Optimal synergy achieved.\n");
+    }
 }
 
 /* --- VISUALIZATION ENGINE --- */
@@ -133,19 +198,35 @@ const char* get_random_threat() {
  * Enters the main monitoring loop.
  */
 void engage_defenses() {
+    keep_running = 1;
+    signal(SIGINT, handle_sigint);
+
+    // Reset integrity and counter for each new defense session
+    system_state.fort_integrity = 100;
+    system_state.acorns_intercepted = 0;
+
     printf("\n--- ENGAGING DEFENSES ---\n");
     printf("GLORY BE! GLORY BE! GLORY BE!\n");
     log_event("DEFENSES ENGAGED. SHARPENING ACORNS.");
 
     int threat_level = 10;
-    while (1) {
+    while (keep_running) {
         // Clear screen (works on most terminals)
         printf("\033[H\033[J");
 
         printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
-        printf("PLATFORM: %s\n\n", PLATFORM);
+        printf("PLATFORM: %s\n", PLATFORM);
+        printf("COW STIMULATION: %d/10\n\n", system_state.cow_stimulation);
 
-        int change = (rand() % 31) - 15; // -15 to +15
+        printf("FORT INTEGRITY: %s%d%%%s | ACORNS INTERCEPTED: %s%d%s\n",
+               (system_state.fort_integrity > 50) ? GRN : (system_state.fort_integrity > 20) ? YEL : RED,
+               system_state.fort_integrity, RESET,
+               YEL, system_state.acorns_intercepted, RESET);
+        printf("\n");
+
+        // Volatility increased by cow stimulation
+        int volatility = system_state.cow_stimulation * 4;
+        int change = (rand() % (volatility * 2 + 1)) - volatility;
         threat_level += change;
         if (threat_level < 0) threat_level = 0;
         if (threat_level > 100) threat_level = 100;
@@ -163,12 +244,39 @@ void engage_defenses() {
             printf("ALERT: %s\n", threat);
             log_event(threat);
             printf("Fungal Network Messaging: ENCRYPTED ALERT SENT TO PILLOW FORT.\n");
+
+            if (threat_level > 85) {
+                system_state.fort_integrity -= (rand() % 5) + 1;
+                if (system_state.fort_integrity < 0) system_state.fort_integrity = 0;
+            }
+        }
+
+        // Randomly intercept acorns
+        if (rand() % 10 < 2) {
+            system_state.acorns_intercepted++;
+            printf("%s[SYSTEM] ACORN INTERCEPTED!%s\n", GRN, RESET);
+        }
+
+        if (system_state.fort_integrity == 0) {
+            printf("\n%s!!! FORT COMPROMISED !!!%s\n", RED, RESET);
+            printf("The squirrels have breached the perimeter. ALL IS LOST.\n");
+            log_event("FORT COMPROMISED. SURRENDER TO THE SQUIRRELS.");
+            keep_running = 0;
         }
 
         printf("\nMonitoring... (Ctrl+C to retreat to your pillow fort)\n");
         fflush(stdout);
-        sleep(1);
+
+        // Sleep duration influenced by cow stimulation
+        int sleep_time = (system_state.cow_stimulation > 8) ? 0 :
+                         (system_state.cow_stimulation < 3) ? 2 : 1;
+        if (sleep_time > 0) sleep(sleep_time);
+        else usleep(500000); // 0.5s for hyper cows
     }
+
+    signal(SIGINT, SIG_DFL); // Restore default handler
+    printf("\nRETREATING TO PILLOW FORT... DEFENSES DISENGAGED.\n");
+    log_event("DEFENSES DISENGAGED. RETREATED TO PILLOW FORT.");
 }
 
 /**
@@ -209,15 +317,27 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\n--- MAIN MENU ---\n");
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. VIEW HOLY SCROLLS\n");
+        printf("3. CONFIGURE COW STIMULATION\n");
+        printf("4. EXIT (COWARDLY)\n");
+        printf("> ");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (strstr(command, "1") != NULL || strstr(command, "ENGAGE") != NULL) {
+            engage_defenses();
+        } else if (strstr(command, "2") != NULL || strstr(command, "VIEW") != NULL) {
+            view_holy_scrolls();
+        } else if (strstr(command, "3") != NULL || strstr(command, "CONFIGURE") != NULL) {
+            configure_cow_stimulation();
+        } else if (strstr(command, "4") != NULL || strstr(command, "EXIT") != NULL) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        } else {
+            printf("INVALID COMMAND. The Google Machine is laughing at your indecision.\n");
+        }
     }
 
     return 0;
