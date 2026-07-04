@@ -14,6 +14,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <fcntl.h>
 
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -45,13 +46,27 @@ void init_system() {
 }
 
 /**
- * Logs a message to the holy scrolls of truth.
+ * Logs a message to the holy scrolls of truth with restricted permissions.
  * @param event The event message to log.
  */
 void log_event(const char *event) {
-    FILE *fp = fopen(LOG_FILE, "a");
-    if (fp == NULL) {
+    // Open with restricted permissions (0600)
+    int fd = open(LOG_FILE, O_WRONLY | O_APPEND | O_CREAT, 0600);
+    if (fd == -1) {
         perror("Failed to open holy scrolls for writing");
+        return;
+    }
+
+    // Ensure permissions are 0600 even if file already existed
+    if (fchmod(fd, 0600) == -1) {
+        perror("Failed to set restricted permissions on holy scrolls");
+        // We continue anyway, as the open() call already specified 0600 for new files
+    }
+
+    FILE *fp = fdopen(fd, "a");
+    if (fp == NULL) {
+        perror("Failed to convert file descriptor to stream");
+        close(fd);
         return;
     }
 
