@@ -14,6 +14,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <fcntl.h>
 
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -45,26 +46,42 @@ void init_system() {
 }
 
 /**
- * Logs a message to the holy scrolls of truth.
+ * Logs a message to the holy scrolls of truth with hardened permissions.
  * @param event The event message to log.
  */
 void log_event(const char *event) {
-    FILE *fp = fopen(LOG_FILE, "a");
-    if (fp == NULL) {
+    /* 🛡️ Sentinel: Using open() with O_CREAT and 0600 mode to ensure restricted log access. */
+    int fd = open(LOG_FILE, O_WRONLY | O_CREAT | O_APPEND, 0600);
+    if (fd == -1) {
         perror("Failed to open holy scrolls for writing");
+        return;
+    }
+
+    /* 🛡️ Sentinel: Explicitly set permissions to 0600 in case the file already existed with looser perms. */
+    if (fchmod(fd, 0600) == -1) {
+        perror("Failed to set secure permissions on holy scrolls");
+    }
+
+    FILE *fp = fdopen(fd, "a");
+    if (fp == NULL) {
+        perror("Failed to open holy scrolls stream");
+        close(fd);
         return;
     }
 
     time_t now = time(NULL);
     char *timestamp = ctime(&now);
     if (timestamp) {
-        timestamp[strlen(timestamp) - 1] = '\0'; // Remove trailing newline
+        size_t len = strlen(timestamp);
+        if (len > 0) {
+            timestamp[len - 1] = '\0'; // Remove trailing newline
+        }
     } else {
         timestamp = "UNKNOWN TIME";
     }
 
     fprintf(fp, "[%s] COCAINE-COW-LOG: %s\n", timestamp, event);
-    fclose(fp);
+    fclose(fp); // fclose also closes the underlying file descriptor
 }
 
 /* --- VISUALIZATION ENGINE --- */
