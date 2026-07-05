@@ -70,6 +70,16 @@ void log_event(const char *event) {
 /* --- VISUALIZATION ENGINE --- */
 
 /**
+ * Renders a decorative header for the UI.
+ */
+void print_header() {
+    printf("%s================================================================%s\n", YEL, RESET);
+    printf("%s  🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s  %s\n", GRN, VERSION, RESET);
+    printf("%s  PLATFORM: %s                               %s\n", GRN, PLATFORM, RESET);
+    printf("%s================================================================%s\n\n", YEL, RESET);
+}
+
+/**
  * Renders the squirrel threat meter.
  * @param level Threat level from 0 to 100.
  */
@@ -96,16 +106,25 @@ void print_threat_meter(int level) {
  * Renders the GUI graph of chaos.
  */
 void print_graph_of_chaos() {
+    static const char bars_fill[] = "XXXXXXXXXXXXXXXXXXXX";
+    static const char stars_fill[] = "********************";
+    static const char dots_fill[] = "....................";
+
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
         int val = rand() % 20;
-        printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
+        const char *color = GRN;
+        const char *fill = dots_fill;
+
+        if (val > 15) {
+            color = RED;
+            fill = bars_fill;
+        } else if (val > 8) {
+            color = YEL;
+            fill = stars_fill;
         }
-        printf("\n");
+
+        printf("%2d | %s%.*s%s\n", val, color, val, fill, RESET);
     }
     printf("   +-------------------- (Acorns/sec)\n");
 }
@@ -133,7 +152,7 @@ const char* get_random_threat() {
  * Enters the main monitoring loop.
  */
 void engage_defenses() {
-    printf("\n--- ENGAGING DEFENSES ---\n");
+    printf("\n%s--- ENGAGING DEFENSES ---%s\n", GRN, RESET);
     printf("GLORY BE! GLORY BE! GLORY BE!\n");
     log_event("DEFENSES ENGAGED. SHARPENING ACORNS.");
 
@@ -142,8 +161,7 @@ void engage_defenses() {
         // Clear screen (works on most terminals)
         printf("\033[H\033[J");
 
-        printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
-        printf("PLATFORM: %s\n\n", PLATFORM);
+        print_header();
 
         int change = (rand() % 31) - 15; // -15 to +15
         threat_level += change;
@@ -179,7 +197,8 @@ int authenticate_user() {
     char command[100];
     int prayer_count = 0;
 
-    printf("🖥️  STNM3K v%s INITIALIZED\n", VERSION);
+    print_header();
+    printf("%s[INITIALIZING SYSTEM]%s\n", YEL, RESET);
     printf("Recite \"GLORY BE\" three times to proceed.\n");
 
     while (prayer_count < 3) {
@@ -195,7 +214,7 @@ int authenticate_user() {
         }
     }
 
-    printf("\nAuthentication successful. Welcome, Sentinel.\n");
+    printf("\n%s[AUTHENTICATED]%s Welcome, Sentinel.\n", GRN, RESET);
     return 1;
 }
 
@@ -209,9 +228,10 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
+    printf("\n%sMAIN MENU:%s\n", YEL, RESET);
+    printf("  1. %sENGAGE DEFENSES%s\n", GRN, RESET);
+    printf("  2. %sEXIT (COWARDLY)%s\n", RED, RESET);
+    printf("\n> ");
     if (fgets(command, sizeof(command), stdin) == NULL) return 0;
 
     if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
