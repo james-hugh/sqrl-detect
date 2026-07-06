@@ -70,6 +70,17 @@ void log_event(const char *event) {
 /* --- VISUALIZATION ENGINE --- */
 
 /**
+ * Renders the system header.
+ */
+void print_header() {
+    printf("%s", YEL);
+    printf("====================================================================\n");
+    printf("  🖥️  STNM3K v%s - PLATFORM: %s\n", VERSION, PLATFORM);
+    printf("====================================================================\n");
+    printf("%s\n", RESET);
+}
+
+/**
  * Renders the squirrel threat meter.
  * @param level Threat level from 0 to 100.
  */
@@ -99,13 +110,14 @@ void print_graph_of_chaos() {
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
         int val = rand() % 20;
-        printf("%2d |", val);
+        const char *color = (val > 15) ? RED : (val > 8) ? YEL : GRN;
+        printf("%2d |%s", val, color);
         for (int j = 0; j < val; j++) {
             if (val > 15) printf("X");
             else if (val > 8) printf("*");
             else printf(".");
         }
-        printf("\n");
+        printf("%s\n", RESET);
     }
     printf("   +-------------------- (Acorns/sec)\n");
 }
@@ -133,17 +145,15 @@ const char* get_random_threat() {
  * Enters the main monitoring loop.
  */
 void engage_defenses() {
-    printf("\n--- ENGAGING DEFENSES ---\n");
-    printf("GLORY BE! GLORY BE! GLORY BE!\n");
+    printf("\n--- %sENGAGING DEFENSES%s ---\n", GRN, RESET);
     log_event("DEFENSES ENGAGED. SHARPENING ACORNS.");
+    sleep(1);
 
     int threat_level = 10;
     while (1) {
         // Clear screen (works on most terminals)
         printf("\033[H\033[J");
-
-        printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
-        printf("PLATFORM: %s\n\n", PLATFORM);
+        print_header();
 
         int change = (rand() % 31) - 15; // -15 to +15
         threat_level += change;
@@ -179,11 +189,12 @@ int authenticate_user() {
     char command[100];
     int prayer_count = 0;
 
-    printf("🖥️  STNM3K v%s INITIALIZED\n", VERSION);
+    print_header();
     printf("Recite \"GLORY BE\" three times to proceed.\n");
 
     while (prayer_count < 3) {
         printf("(%d/3) > ", prayer_count + 1);
+        fflush(stdout);
         if (fgets(command, sizeof(command), stdin) == NULL) return 0;
 
         if (strstr(command, "GLORY BE") != NULL) {
@@ -212,6 +223,7 @@ int main() {
     printf("1. ENGAGE DEFENSES\n");
     printf("2. EXIT (COWARDLY)\n");
     printf("> ");
+    fflush(stdout);
     if (fgets(command, sizeof(command), stdin) == NULL) return 0;
 
     if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
