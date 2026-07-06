@@ -114,9 +114,11 @@ void print_graph_of_chaos() {
 
 /**
  * Returns a random threat message for the paranoid user.
+ * Optimization: Using 'static const char* const' to avoid re-initializing
+ * the array on the stack for every function call.
  */
 const char* get_random_threat() {
-    const char* threats[] = {
+    static const char* const threats[] = {
         "WiFi Acorn detected in sector 7!",
         "Bush-based spy spotted near router!",
         "Talibani rodent infiltrating sacred machine!",

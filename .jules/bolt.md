@@ -1,0 +1,3 @@
+## 2025-05-15 - Optimizing Local Constant Arrays in C
+**Learning:** Initializing a local array of strings (e.g., `const char* threats[]`) inside a function causes the array to be re-allocated and re-populated on the stack during every function call. This adds unnecessary overhead, especially in frequently called functions. Using `static const char* const` ensures the array is initialized once at program start and stored in the data segment.
+**Action:** Use `static const char* const` for fixed lookup tables or message arrays inside functions to improve execution speed and reduce stack pressure.
