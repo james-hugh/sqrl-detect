@@ -31,7 +31,23 @@
 #define YEL "\x1B[33m"
 #define RESET "\x1B[0m"
 
+/* --- GLOBAL CONFIGURATION --- */
+int config_paranoid = 0;
+int config_cow_sync = 0;
+
 /* --- CORE SYSTEM UTILITIES --- */
+
+/**
+ * Prints a stylized header for the STNM3K system.
+ */
+void print_header() {
+    printf("%s", GRN);
+    printf("================================================================\n");
+    printf("  🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
+    printf("  PLATFORM: %s\n", PLATFORM);
+    printf("================================================================\n");
+    printf("%s\n", RESET);
+}
 
 /**
  * Initializes the system by seeding the RNG and ensuring the log directory exists.
@@ -65,6 +81,54 @@ void log_event(const char *event) {
 
     fprintf(fp, "[%s] COCAINE-COW-LOG: %s\n", timestamp, event);
     fclose(fp);
+}
+
+/**
+ * Displays the contents of the holy scrolls.
+ */
+void view_holy_scrolls() {
+    printf("\n--- VIEWING HOLY SCROLLS ---\n");
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("The scrolls are missing! Perhaps the squirrels have stolen them?\n");
+        return;
+    }
+
+    char line[256];
+    int count = 0;
+    while (fgets(line, sizeof(line), fp)) {
+        printf("%s", line);
+        count++;
+    }
+    fclose(fp);
+
+    if (count == 0) {
+        printf("The scrolls are empty. The cows have nothing to report... yet.\n");
+    }
+    printf("\nPress Enter to return to the command center...");
+    getchar(); // Clear any leftover newline
+    while (getchar() != '\n');
+}
+
+/**
+ * Configuration menu for the STNM3K system.
+ */
+void system_configuration() {
+    char choice[10];
+    while (1) {
+        printf("\033[H\033[J");
+        print_header();
+        printf("--- SYSTEM CONFIGURATION ---\n");
+        printf("1. PARANOID MODE: [%s]\n", config_paranoid ? "ENABLED" : "DISABLED");
+        printf("2. COW SYNC:     [%s]\n", config_cow_sync ? "ENABLED" : "DISABLED");
+        printf("3. RETURN TO MAIN MENU\n");
+        printf("> ");
+
+        if (fgets(choice, sizeof(choice), stdin) == NULL) break;
+        if (choice[0] == '1') config_paranoid = !config_paranoid;
+        else if (choice[0] == '2') config_cow_sync = !config_cow_sync;
+        else if (choice[0] == '3') break;
+    }
 }
 
 /* --- VISUALIZATION ENGINE --- */
@@ -138,20 +202,33 @@ void engage_defenses() {
     log_event("DEFENSES ENGAGED. SHARPENING ACORNS.");
 
     int threat_level = 10;
+    int fort_integrity = 100;
+    int acorns_intercepted = 0;
+
     while (1) {
         // Clear screen (works on most terminals)
         printf("\033[H\033[J");
 
-        printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
-        printf("PLATFORM: %s\n\n", PLATFORM);
+        print_header();
+        if (config_cow_sync) {
+            printf("%s[COW SYNC ACTIVE - LAPS BEING MONITORED]%s\n\n", YEL, RESET);
+        }
 
         int change = (rand() % 31) - 15; // -15 to +15
+        if (config_paranoid) change += 5; // Paranoid mode biases threat upwards
+
         threat_level += change;
         if (threat_level < 0) threat_level = 0;
         if (threat_level > 100) threat_level = 100;
 
+        if (threat_level > 85) fort_integrity -= (rand() % 5);
+        if (fort_integrity < 0) fort_integrity = 0;
+
+        if (rand() % 10 > 7) acorns_intercepted += (rand() % 3);
+
         print_threat_meter(threat_level);
-        printf("\n");
+        printf("FORT INTEGRITY: %d%% | ACORNS INTERCEPTED: %d\n\n", fort_integrity, acorns_intercepted);
+
         print_graph_of_chaos();
 
         if (threat_level > 70) {
@@ -163,6 +240,15 @@ void engage_defenses() {
             printf("ALERT: %s\n", threat);
             log_event(threat);
             printf("Fungal Network Messaging: ENCRYPTED ALERT SENT TO PILLOW FORT.\n");
+        }
+
+        if (fort_integrity <= 0) {
+            printf("\n%sCRITICAL FAILURE: THE PILLOW FORT HAS FALLEN.%s\n", RED, RESET);
+            printf("The squirrels are inside. It was an honor serving with you.\n");
+            log_event("CRITICAL FAILURE: FORT OVERRUN BY SQUIRRELS.");
+            printf("\nPress Enter to accept your fate...");
+            getchar(); while (getchar() != '\n');
+            return;
         }
 
         printf("\nMonitoring... (Ctrl+C to retreat to your pillow fort)\n");
@@ -209,15 +295,27 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\033[H\033[J");
+        print_header();
+        printf("1. ENGAGE DEFENSES\n");
+        printf("2. VIEW HOLY SCROLLS\n");
+        printf("3. SYSTEM CONFIGURATION\n");
+        printf("%s4. EXIT (COWARDLY)%s\n", RED, RESET);
+        printf("> ");
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
+
+        if (strstr(command, "1") != NULL) {
+            engage_defenses();
+        } else if (strstr(command, "2") != NULL) {
+            view_holy_scrolls();
+        } else if (strstr(command, "3") != NULL) {
+            system_configuration();
+        } else if (strstr(command, "4") != NULL) {
+            printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        }
     }
 
     return 0;
