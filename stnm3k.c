@@ -14,6 +14,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <fcntl.h>
 
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -25,6 +26,10 @@
 #define LOG_FILE "logs/holy_scrolls.txt"
 #define METER_WIDTH 20
 
+/* Global Configuration Flags */
+int config_paranoid = 0;
+int config_cow_sync = 1;
+
 /* ANSI Colors */
 #define RED "\x1B[31m"
 #define GRN "\x1B[32m"
@@ -32,6 +37,26 @@
 #define RESET "\x1B[0m"
 
 /* --- CORE SYSTEM UTILITIES --- */
+
+/**
+ * Pauses execution until the user presses Enter.
+ */
+void press_enter_to_continue() {
+    char dummy[10];
+    printf("\nPress Enter to continue...");
+    fflush(stdout);
+    if (fgets(dummy, sizeof(dummy), stdin) == NULL) {
+        // Silently handle EOF/error
+    }
+}
+
+/**
+ * Renders the program header.
+ */
+void print_header() {
+    printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
+    printf("PLATFORM: %s\n\n", PLATFORM);
+}
 
 /**
  * Initializes the system by seeding the RNG and ensuring the log directory exists.
@@ -49,22 +74,89 @@ void init_system() {
  * @param event The event message to log.
  */
 void log_event(const char *event) {
-    FILE *fp = fopen(LOG_FILE, "a");
-    if (fp == NULL) {
+    int fd = open(LOG_FILE, O_WRONLY | O_APPEND | O_CREAT, 0600);
+    if (fd == -1) {
         perror("Failed to open holy scrolls for writing");
+        return;
+    }
+
+    // Explicitly enforce permissions in case umask interfered
+    if (fchmod(fd, 0600) == -1) {
+        perror("Warning: Could not strictly enforce 0600 on holy scrolls");
+    }
+
+    FILE *fp = fdopen(fd, "a");
+    if (fp == NULL) {
+        perror("Failed to streamify holy scrolls");
+        close(fd);
         return;
     }
 
     time_t now = time(NULL);
     char *timestamp = ctime(&now);
     if (timestamp) {
-        timestamp[strlen(timestamp) - 1] = '\0'; // Remove trailing newline
+        size_t len = strlen(timestamp);
+        if (len > 0) timestamp[len - 1] = '\0'; // Remove trailing newline
     } else {
         timestamp = "UNKNOWN TIME";
     }
 
     fprintf(fp, "[%s] COCAINE-COW-LOG: %s\n", timestamp, event);
     fclose(fp);
+}
+
+/**
+ * Displays the contents of the holy scrolls.
+ */
+void view_holy_scrolls() {
+    printf("\n--- THE HOLY SCROLLS OF TRUTH ---\n");
+    FILE *fp = fopen(LOG_FILE, "r");
+    if (fp == NULL) {
+        printf("The scrolls are empty or missing. The squirrels are likely erasing your history.\n");
+        return;
+    }
+
+    char line[256];
+    int lines = 0;
+    while (fgets(line, sizeof(line), fp)) {
+        printf("%s", line);
+        lines++;
+    }
+    fclose(fp);
+
+    if (lines == 0) {
+        printf("The scrolls are blank. A clean slate, or a dark omen?\n");
+    }
+    press_enter_to_continue();
+}
+
+/**
+ * Manages system configuration.
+ */
+void system_configuration() {
+    char choice[10];
+    while (1) {
+        printf("\033[H\033[J");
+        print_header();
+        printf("--- SYSTEM CONFIGURATION ---\n");
+        printf("1. ALERT THRESHOLD: %s\n", config_paranoid ? "PARANOID" : "NORMAL");
+        printf("2. COW SYNCHRONIZATION: %s\n", config_cow_sync ? "ENABLED" : "DISABLED");
+        printf("3. RETURN TO MAIN MENU\n");
+        printf("> ");
+        fflush(stdout);
+
+        if (fgets(choice, sizeof(choice), stdin) == NULL) break;
+
+        if (choice[0] == '1') {
+            config_paranoid = !config_paranoid;
+            log_event(config_paranoid ? "CONFIG: THRESHOLD SET TO PARANOID" : "CONFIG: THRESHOLD SET TO NORMAL");
+        } else if (choice[0] == '2') {
+            config_cow_sync = !config_cow_sync;
+            log_event(config_cow_sync ? "CONFIG: COW SYNC ENABLED" : "CONFIG: COW SYNC DISABLED");
+        } else if (choice[0] == '3') {
+            break;
+        }
+    }
 }
 
 /* --- VISUALIZATION ENGINE --- */
@@ -96,16 +188,15 @@ void print_threat_meter(int level) {
  * Renders the GUI graph of chaos.
  */
 void print_graph_of_chaos() {
+    static const char dots[]  = "....................";
+    static const char stars[] = "********************";
+    static const char exes[]  = "XXXXXXXXXXXXXXXXXXXX";
+
     printf("GUI GRAPH OF CHAOS (Network Volatility):\n");
     for (int i = 5; i > 0; i--) {
         int val = rand() % 20;
-        printf("%2d |", val);
-        for (int j = 0; j < val; j++) {
-            if (val > 15) printf("X");
-            else if (val > 8) printf("*");
-            else printf(".");
-        }
-        printf("\n");
+        const char *pattern = (val > 15) ? exes : (val > 8) ? stars : dots;
+        printf("%2d |%.*s\n", val, val, pattern);
     }
     printf("   +-------------------- (Acorns/sec)\n");
 }
@@ -116,7 +207,7 @@ void print_graph_of_chaos() {
  * Returns a random threat message for the paranoid user.
  */
 const char* get_random_threat() {
-    const char* threats[] = {
+    static const char* const threats[] = {
         "WiFi Acorn detected in sector 7!",
         "Bush-based spy spotted near router!",
         "Talibani rodent infiltrating sacred machine!",
@@ -142,10 +233,13 @@ void engage_defenses() {
         // Clear screen (works on most terminals)
         printf("\033[H\033[J");
 
-        printf("🖥️  SQUIRREL TERMINATOR NETWORK MONITOR 3000 (STNM3K) v%s\n", VERSION);
-        printf("PLATFORM: %s\n\n", PLATFORM);
+        print_header();
+        if (config_cow_sync) {
+            printf("[COW SYNC ACTIVE] 🐄 Laps being monitored...\n\n");
+        }
 
-        int change = (rand() % 31) - 15; // -15 to +15
+        int max_rise = config_paranoid ? 25 : 15;
+        int change = (rand() % (max_rise + 16)) - 15; // -15 to +max_rise
         threat_level += change;
         if (threat_level < 0) threat_level = 0;
         if (threat_level > 100) threat_level = 100;
@@ -179,7 +273,7 @@ int authenticate_user() {
     char command[100];
     int prayer_count = 0;
 
-    printf("🖥️  STNM3K v%s INITIALIZED\n", VERSION);
+    print_header();
     printf("Recite \"GLORY BE\" three times to proceed.\n");
 
     while (prayer_count < 3) {
@@ -209,15 +303,28 @@ int main() {
     }
 
     char command[100];
-    printf("1. ENGAGE DEFENSES\n");
-    printf("2. EXIT (COWARDLY)\n");
-    printf("> ");
-    if (fgets(command, sizeof(command), stdin) == NULL) return 0;
+    while (1) {
+        printf("\033[H\033[J");
+        print_header();
+        printf("%s1. ENGAGE DEFENSES%s\n", GRN, RESET);
+        printf("%s2. VIEW HOLY SCROLLS%s\n", GRN, RESET);
+        printf("%s3. SYSTEM CONFIGURATION%s\n", GRN, RESET);
+        printf("%s4. EXIT (COWARDLY)%s\n", RED, RESET);
+        printf("> ");
+        fflush(stdout);
 
-    if (strstr(command, "ENGAGE DEFENSES") != NULL || strstr(command, "1") != NULL) {
-        engage_defenses();
-    } else {
-        printf("Cowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+        if (fgets(command, sizeof(command), stdin) == NULL) break;
+
+        if (strstr(command, "1") != NULL) {
+            engage_defenses();
+        } else if (strstr(command, "2") != NULL) {
+            view_holy_scrolls();
+        } else if (strstr(command, "3") != NULL) {
+            system_configuration();
+        } else if (strstr(command, "4") != NULL || strstr(command, "EXIT") != NULL) {
+            printf("\nCowardice detected. The squirrels have already won. Your pillow fort is compromised.\n");
+            break;
+        }
     }
 
     return 0;
