@@ -17,6 +17,7 @@
 
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <fcntl.h>
 
 /* --- CONFIGURATION MACROS --- */
 #define VERSION "0.69"
@@ -42,6 +43,7 @@ void init_system() {
     if (stat(LOG_DIR, &st) == -1) {
         mkdir(LOG_DIR, 0700);
     }
+    chmod(LOG_DIR, 0700);
 }
 
 /**
@@ -49,15 +51,25 @@ void init_system() {
  * @param event The event message to log.
  */
 void log_event(const char *event) {
-    FILE *fp = fopen(LOG_FILE, "a");
-    if (fp == NULL) {
+    int fd = open(LOG_FILE, O_WRONLY | O_CREAT | O_APPEND, 0600);
+    if (fd == -1) {
         perror("Failed to open holy scrolls for writing");
+        return;
+    }
+    if (fchmod(fd, 0600) == -1) {
+        perror("Failed to set permissions on holy scrolls");
+    }
+
+    FILE *fp = fdopen(fd, "a");
+    if (fp == NULL) {
+        perror("Failed to fdopen holy scrolls");
+        close(fd);
         return;
     }
 
     time_t now = time(NULL);
     char *timestamp = ctime(&now);
-    if (timestamp) {
+    if (timestamp && strlen(timestamp) > 0) {
         timestamp[strlen(timestamp) - 1] = '\0'; // Remove trailing newline
     } else {
         timestamp = "UNKNOWN TIME";
